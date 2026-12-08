@@ -23,7 +23,6 @@ async function unusedPort() {
 
 test('fresh checkout starts without secrets and serves read-only API and UI', { timeout: 15000 }, async (t) => {
   const work = await mkdtemp(path.join(tmpdir(), 'devswarm-test-'));
-  t.after(() => rm(work, { recursive: true, force: true }));
   await mkdir(path.join(work, 'ui'));
   for (const file of ['index.html', 'app.html']) {
     await copyFile(path.join(root, 'ui', file), path.join(work, 'ui', file));
@@ -47,6 +46,7 @@ test('fresh checkout starts without secrets and serves read-only API and UI', { 
       await exited;
     }
   });
+  t.after(() => rm(work, { recursive: true, force: true }));
   const base = `http://127.0.0.1:${port}`;
   let ready = false;
   for (let attempt = 0; attempt < 80; attempt++) {
@@ -79,4 +79,19 @@ test('fresh checkout starts without secrets and serves read-only API and UI', { 
   assert.equal(invalid.status, 400);
   assert.match((await invalid.json()).error, /prompt/);
   assert.equal((await fetch(`${base}/api/unknown`)).status, 404);
+  await t.test('malformed JSON returns 400', async () => {
+    const res = await fetch(`${base}/api/generate`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{"prompt": '
+    });
+    assert.equal(res.status, 400);
+    assert.deepEqual(await res.json(), { error: 'invalid JSON body' });
+  });
+  await t.test('oversized JSON returns 413', async () => {
+    const res = await fetch(`${base}/api/generate`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ prompt: 'x'.repeat(200_000) })
+    });
+    assert.equal(res.status, 413);
+    assert.deepEqual(await res.json(), { error: 'request body too large' });
+  });
 });

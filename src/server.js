@@ -234,7 +234,15 @@ app.use('/preview/:id', async (req, res) => {
 app.use(express.static(path.resolve('ui')));
 
 app.use('/api', (_req, res) => res.status(404).json({ error: 'unknown API route' }));
-app.use((err, _req, res, _next) => {
+app.use((err, _req, res, next) => {
+  if (res.headersSent) return next(err);
+  const status = [err.status, err.statusCode].find((code) => Number.isInteger(code) && code >= 400 && code < 500);
+  if (status) {
+    const message = status === 400 && err.type === 'entity.parse.failed'
+      ? 'invalid JSON body'
+      : status === 413 ? 'request body too large' : 'bad request';
+    return res.status(status).json({ error: message });
+  }
   console.error(err);
   res.status(500).json({ error: 'internal error' });
 });
