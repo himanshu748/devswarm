@@ -12,6 +12,22 @@ Browse the [contribution task index](docs/contribution-backlog.md) to compare wo
 - [Help wanted](https://github.com/himanshu748/devswarm/issues?q=is%3Aissue%20is%3Aopen%20label%3A%22help%20wanted%22) includes larger work that benefits from a short approach before coding.
 - [Roadmap](ROADMAP.md) explains priorities and current limitations.
 
+Every backlog issue carries three labels so you can filter for work that fits:
+
+| Label family | Values | Use it to |
+| --- | --- | --- |
+| `area: *` | `api`, `agents`, `artifacts`, `config`, `docs`, `doctor`, `evaluation`, `models`, `orchestration`, `preview`, `signoz`, `telemetry`, `testing`, `tooling`, `ui` | Find work in the part of the code you know |
+| `difficulty: *` | `starter`, `intermediate`, `advanced` | Match the size of the change to your time (advanced work needs an agreed design first) |
+| `priority: *` | `P1`, `P2`, `P3` | See what maintainers would like fixed first |
+
+For example: [starter testing tasks](https://github.com/himanshu748/devswarm/issues?q=is%3Aissue%20is%3Aopen%20label%3A%22difficulty%3A%20starter%22%20label%3A%22area%3A%20testing%22)
+or [all P1 issues](https://github.com/himanshu748/devswarm/issues?q=is%3Aissue%20is%3Aopen%20label%3A%22priority%3A%20P1%22).
+New reports start with `status: needs triage`; maintainers add `status: in progress`
+when someone has said they are working on an issue.
+
+The repository includes a [dev container](.devcontainer/devcontainer.json), so
+you can open it in GitHub Codespaces or VS Code with Node and dependencies ready.
+
 Search existing issues and PRs first. Comment on an issue with your intended
 approach before starting a large change, and check whether someone is already
 working on it. Small fixes can go straight to a PR. Assignment is a coordination
