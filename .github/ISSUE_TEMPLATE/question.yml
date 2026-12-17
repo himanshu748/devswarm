@@ -1,5 +1,6 @@
 name: Setup or usage question
 description: Get help with local setup or an existing feature.
+labels: [question, "status: needs triage"]
 body:
   - type: textarea
     id: question
