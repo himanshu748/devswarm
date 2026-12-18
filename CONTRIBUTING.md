@@ -37,6 +37,10 @@ They do not call Hugging Face, run generated code, or require SigNoz or secrets.
 The Git dependency is pinned to a commit and uses HTTPS, so SSH keys are not
 required. `npm ci` still needs network access for dependencies.
 
+Run `npm run coverage` for a per-file summary from the Node test runner. It
+runs the same offline tests and excludes dependencies, tests and vendored UI
+code. The Node 22 CI job prints this report without enforcing a threshold.
+
 To inspect the UI, run `npm start` and open http://127.0.0.1:4100/app. The server
 starts without a token. Dispatching, refining and Doctor diagnosis make real
 model calls and need your own `HF_TOKEN`. Copy `.env.example` to `.env` only if
