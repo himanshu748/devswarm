@@ -33,29 +33,36 @@ async function callModel(model, messages, temperature, params) {
   let reasoning = '';
   let usage = {};
   let finish = null;
+
+  function consumeLine(line) {
+    const payload = line.replace(/^data:\s*/, '').trim();
+    if (!payload || payload === '[DONE]' || !line.startsWith('data:')) return;
+    let data;
+    try { data = JSON.parse(payload); } catch { return; }
+    if (data == null) return;
+    if (data.usage) usage = data.usage;
+    const choice = data.choices?.[0];
+    if (!choice) return;
+    if (choice.finish_reason) finish = choice.finish_reason;
+    const delta = choice.delta || {};
+    if (typeof delta.content === 'string') content += delta.content;
+    else if (Array.isArray(delta.content)) content += delta.content.map((p) => p?.text ?? '').join('');
+    // Providers disagree on the key: most use reasoning_content, together uses reasoning.
+    if (typeof delta.reasoning_content === 'string') reasoning += delta.reasoning_content;
+    else if (typeof delta.reasoning === 'string') reasoning += delta.reasoning;
+  }
+
   let buffer = '';
   const decoder = new TextDecoder();
   for await (const chunk of res.body) {
     buffer += decoder.decode(chunk, { stream: true });
     const lines = buffer.split('\n');
     buffer = lines.pop();
-    for (const line of lines) {
-      const payload = line.replace(/^data:\s*/, '').trim();
-      if (!payload || payload === '[DONE]' || !line.startsWith('data:')) continue;
-      let data;
-      try { data = JSON.parse(payload); } catch { continue; }
-      if (data.usage) usage = data.usage;
-      const choice = data.choices?.[0];
-      if (!choice) continue;
-      if (choice.finish_reason) finish = choice.finish_reason;
-      const delta = choice.delta || {};
-      if (typeof delta.content === 'string') content += delta.content;
-      else if (Array.isArray(delta.content)) content += delta.content.map((p) => p.text ?? '').join('');
-      // Providers disagree on the key: most use reasoning_content, together uses reasoning.
-      if (typeof delta.reasoning_content === 'string') reasoning += delta.reasoning_content;
-      else if (typeof delta.reasoning === 'string') reasoning += delta.reasoning;
-    }
+    for (const line of lines) consumeLine(line);
   }
+  // Some providers close the stream without terminating the last data line.
+  buffer += decoder.decode();
+  if (buffer) consumeLine(buffer);
 
   if (!content) content = reasoning;
   if (!content) throw new Error(`Empty completion from ${model} (finish: ${finish})`);
