@@ -56,6 +56,59 @@ test('chat assembles split stream chunks without a real provider call', async ()
   assert.equal(calls[0].stream, true);
 });
 
+test('chat keeps a final data line across byte splits, including split UTF-8', async () => {
+  process.env.HF_TOKEN = 'synthetic-test-token';
+  const text = [
+    'data: {"choices":[{"delta":{"content":"hello "}}]}',
+    '',
+    'data: malformed',
+    'data: {"choices":[{"delta":{"content":[{"text":"🌱"},null,{"text":"!"}]}}]}'
+  ].join('\r\n');
+  const bytes = new TextEncoder().encode(text);
+  globalThis.fetch = async () => new Response(new ReadableStream({
+    start(controller) {
+      for (const byte of bytes) controller.enqueue(Uint8Array.of(byte));
+      controller.close();
+    }
+  }));
+  assert.equal(await chat('planner', []), 'hello 🌱!');
+});
+
+test('chat records final usage and keeps reasoning when content is absent', async (t) => {
+  process.env.HF_TOKEN = 'synthetic-test-token';
+  const tokens = [];
+  const original = m.tokens;
+  t.after(() => { m.tokens = original; });
+  m.tokens = { add: (value) => tokens.push(value) };
+  globalThis.fetch = async () => new Response([
+    'data: {"choices":[{"delta":{"reasoning_content":"first"}}]}',
+    'data: {"choices":[{"delta":{"reasoning":" second"}}]}',
+    'data: {"usage":{"prompt_tokens":3,"completion_tokens":5}}'
+  ].join('\n\n'));
+  assert.equal(await chat('planner', []), 'first second');
+  assert.deepEqual(tokens, [8]);
+});
+
+test('chat ignores malformed final data without losing earlier content', async () => {
+  process.env.HF_TOKEN = 'synthetic-test-token';
+  for (const tail of ['data: null', 'data: {"choices":', 'data: [DONE]']) {
+    globalThis.fetch = async () => new Response('data: {"choices":[{"delta":{"content":"ok"}}]}\n\n' + tail);
+    assert.equal(await chat('planner', []), 'ok');
+  }
+});
+
+test('chat retries empty output and rejects a final length limit', async () => {
+  process.env.HF_TOKEN = 'synthetic-test-token';
+  const models = [];
+  globalThis.fetch = async (_url, init) => {
+    models.push(JSON.parse(init.body).model);
+    if (models.length === 1) return new Response('data: [DONE]');
+    return new Response('data: {"choices":[{"delta":{"content":"partial"}}]}\n\ndata: {"choices":[{"finish_reason":"length"}]}');
+  };
+  await assert.rejects(chat('backend', []), /Truncated completion/);
+  assert.deepEqual(models, [ROLES.backend.primary, ROLES.backend.fallback]);
+});
+
 test('invalid structured output retries fallback and pins the successful model', async () => {
   process.env.HF_TOKEN = 'synthetic-test-token';
   const models = [];
