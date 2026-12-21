@@ -44,6 +44,14 @@ generation structural check or roll back a failed refinement.
 child servers resolve dependencies through the parent's `node_modules`.
 Standalone exported apps need their own installation.
 
+The model transport extracts the longest complete triple-backtick block labelled
+`html` for frontend output, or `js`/`javascript` for backend output. Unlabelled
+blocks are also eligible. Labels are case-insensitive and LF and CRLF are
+supported. Blocks with other labels are ignored. If no complete eligible
+block is present, the original response is returned unchanged, including plain
+artifacts and incomplete fences. This extraction is intentionally limited to
+whole-line triple-backtick fences, with no general Markdown parsing.
+
 ## Telemetry and events
 
 `otel-swarm` owns the tracing context and its event bus. `src/telemetry.js`

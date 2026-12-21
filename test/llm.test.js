@@ -43,6 +43,27 @@ test('extractCode chooses the full artifact over a preliminary snippet', () => {
   assert.equal(extractCode('plain code', 'js'), 'plain code');
 });
 
+test('extractCode accepts JavaScript aliases and CRLF fences', () => {
+  const code = 'const full = true;\r\n';
+  assert.equal(extractCode('```javascript\r\n' + code + '```\r\n', 'js'), code);
+  assert.equal(extractCode('```JS\nconst x = 1;\n```', 'js'), 'const x = 1;\n');
+  assert.equal(extractCode('```\n<body>Plain fence</body>\n```', 'html'), '<body>Plain fence</body>\n');
+});
+
+test('extractCode skips unrelated fences without treating their closing delimiter as an opener', () => {
+  const note = 'explanation that is longer than the JavaScript artifact '.repeat(3);
+  const input = `\`\`\`python\nprint("example")\n\`\`\`\n${note}\n\`\`\`javascript\nconst actual = true;\n\`\`\`\n\`\`\`html\n<main>${note}</main>\n\`\`\``;
+  assert.equal(extractCode(input, 'js'), 'const actual = true;\n');
+  assert.equal(extractCode(input, 'html'), `<main>${note}</main>\n`);
+  assert.equal(extractCode('```js\nx\n```\n```javascript\nconst actual = true;\n```', 'js'), 'const actual = true;\n');
+});
+
+test('extractCode falls back to the original response without a complete relevant fence', () => {
+  for (const input of ['const raw = true;', '```js\nconst unclosed = true;', '```python\nprint("example")\n```']) {
+    assert.equal(extractCode(input, 'js'), input);
+  }
+});
+
 test('chat assembles split stream chunks without a real provider call', async () => {
   process.env.HF_TOKEN = 'synthetic-test-token';
   const calls = [];
