@@ -145,10 +145,10 @@ export async function generate(prompt, onEvent = () => {}) {
       ]);
 
       let verdict = null;
-      let attempts = 0;
+      let regenerations = 0;
       const catches = [];
-      while (attempts <= MAX_REGEN) {
-        notify({ stage: 'review', attempt: attempts + 1 });
+      while (regenerations <= MAX_REGEN) {
+        notify({ stage: 'review', attempt: regenerations + 1 });
         verdict = await swarm.agent('critic', async (s) => {
           const v = await review(buildPlan, frontendCode, backendCode, verdict?.issues);
           const structural = structuralIssues(backendCode);
@@ -166,9 +166,9 @@ export async function generate(prompt, onEvent = () => {}) {
         catches.push(...(verdict.issues || []));
         if (verdict.verdict === 'pass') break;
 
-        attempts += 1;
-        if (attempts > MAX_REGEN) break;
-        notify({ stage: 'regenerating', attempt: attempts, issues: verdict.issues });
+        if (regenerations >= MAX_REGEN) break;
+        regenerations += 1;
+        notify({ stage: 'regenerating', attempt: regenerations, issues: verdict.issues });
         const feedbackFor = (target) =>
           (verdict.issues || [])
             .filter((i) => i.target === target)
@@ -211,20 +211,20 @@ export async function generate(prompt, onEvent = () => {}) {
       }
       await writeFile(
         path.join(dir, 'review.json'),
-        JSON.stringify({ verdict: verdict.verdict, regenerations: attempts, catches, refinements: [] }, null, 2)
+        JSON.stringify({ verdict: verdict.verdict, regenerations, catches, refinements: [] }, null, 2)
       );
 
       root.setAttributes({
         'devswarm.generation.id': id,
         'devswarm.generation.verdict': verdict.verdict,
-        'devswarm.generation.regenerations': attempts,
+        'devswarm.generation.regenerations': regenerations,
         'devswarm.generation.critic_catches': catches.length
       });
       m.generations.add(1, { verdict: verdict.verdict });
-      slog('info', `generation ${id} complete: ${verdict.verdict}, ${catches.length} catches, ${attempts} regenerations`, {
-        'devswarm.generation.id': id, verdict: verdict.verdict, catches: catches.length, regenerations: attempts
+      slog('info', `generation ${id} complete: ${verdict.verdict}, ${catches.length} catches, ${regenerations} regenerations`, {
+        'devswarm.generation.id': id, verdict: verdict.verdict, catches: catches.length, regenerations
       });
-      return { id, plan: buildPlan, verdict: verdict.verdict, regenerations: attempts, catches };
+      return { id, plan: buildPlan, verdict: verdict.verdict, regenerations, catches };
   });
 }
 
