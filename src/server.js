@@ -8,21 +8,15 @@ import { readdir, readFile, stat } from 'node:fs/promises';
 import { generate, refine } from './orchestrator.js';
 import { ROLES, promoted } from './models.js';
 import { ensureRunning, runningApps, stopAll } from './apps.js';
-import { bus, emit } from './bus.js';
+import { emit } from './bus.js';
+import { registerEvents } from './events.js';
 
 const app = express();
 // JSON parsing stays scoped to /api so preview requests reach the proxy as
 // untouched streams (any body type, no buffering).
 app.use('/api', express.json());
 
-app.get('/api/events', (req, res) => {
-  res.set({ 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache', Connection: 'keep-alive' });
-  res.flushHeaders();
-  const send = (e) => res.write(`data: ${JSON.stringify(e)}\n\n`);
-  bus.on('event', send);
-  const beat = setInterval(() => res.write(': beat\n\n'), 15000);
-  req.on('close', () => { bus.off('event', send); clearInterval(beat); });
-});
+registerEvents(app);
 
 app.post('/api/generate', async (req, res) => {
   const { prompt } = req.body || {};
