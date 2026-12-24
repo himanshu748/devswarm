@@ -3,6 +3,7 @@ import { m } from './telemetry.js';
 import express from 'express';
 import path from 'node:path';
 import http from 'node:http';
+import { sendPreview } from './preview.js';
 import { readdir, readFile, stat } from 'node:fs/promises';
 import { generate, refine } from './orchestrator.js';
 import { ROLES, promoted } from './models.js';
@@ -176,14 +177,6 @@ app.post('/api/doctor/run', async (_req, res) => {
   }
 });
 
-// Injected into previewed HTML only; the artifact on disk is never modified.
-const previewShim = (id) => `<script>(function(){var P='/preview/${id}',f=window.fetch;
-window.fetch=function(input,init){try{
-if(typeof input==='string'&&input.charAt(0)==='/'&&input.indexOf('/api/')===0)input=P+input;
-else if(input&&input.url){var u=new URL(input.url,location.origin);
-if(u.pathname.indexOf('/api/')===0)input=new Request(P+u.pathname+u.search,input);}
-}catch(e){}return f.call(window,input,init);};})();</script>`;
-
 // Previews are live: the generated backend runs as a child process and every
 // request is piped to it raw, so any body type and streaming responses work
 // and its API (and its OTel traces) are real. If the app cannot boot, fall
@@ -197,27 +190,7 @@ app.use('/preview/:id', async (req, res) => {
     const upstream = http.request(
       { host: '127.0.0.1', port, path: req.url, method: req.method, headers: { ...req.headers, host: `127.0.0.1:${port}` } },
       (ur) => {
-        const headers = { ...ur.headers };
-        if (headers.location?.startsWith('/')) headers.location = `/preview/${id}${headers.location}`;
-        // Generated apps call their API at an absolute /api/... path, which is
-        // correct when they are deployed at a domain root but resolves to
-        // DevSwarm itself under /preview/:id. Left alone the app 404s and
-        // silently drops into its localStorage fallback, so the preview looks
-        // fine while the real backend is never touched. Rewriting fetch here
-        // keeps the shipped artifact correct and makes the preview honest.
-        if ((headers['content-type'] || '').includes('text/html')) {
-          delete headers['content-length'];
-          const chunks = [];
-          ur.on('data', (c) => chunks.push(c));
-          ur.on('end', () => {
-            const html = Buffer.concat(chunks).toString('utf8').replace(/<head([^>]*)>/i, `<head$1>${previewShim(id)}`);
-            res.writeHead(ur.statusCode, headers);
-            res.end(html);
-          });
-          return;
-        }
-        res.writeHead(ur.statusCode, headers);
-        ur.pipe(res);
+        sendPreview(ur, res, id);
       }
     );
     upstream.on('error', (err) => {
