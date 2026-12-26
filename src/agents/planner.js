@@ -1,8 +1,7 @@
 import { chat, extractJson } from '../llm.js';
+import { validatePlan, validateScope } from './contracts.js';
 
-const SYSTEM = `You are the planner agent of DevSwarm. Turn the user's app request into a strict build plan.
-Respond with ONLY a JSON object:
-{
+const PLAN_FORMAT = `{
   "name": "kebab-case-app-name",
   "summary": "one sentence",
   "archetype": "app" | "site",
@@ -11,7 +10,11 @@ Respond with ONLY a JSON object:
   "api": [{"method": "GET|POST|PUT|DELETE", "path": "/api/...", "description": "..."}],
   "pages": [{"name": "...", "description": "..."}],
   "sections": [{"name": "...", "purpose": "..."}]
-}
+}`;
+
+const SYSTEM = `You are the planner agent of DevSwarm. Turn the user's app request into a strict build plan.
+Respond with ONLY a JSON object:
+${PLAN_FORMAT}
 Archetype "site" is for landing pages, portfolios and product/marketing sites; "app" is for tools with CRUD workflows. For a site, sections is the page outline (hero, features, pricing, FAQ, waitlist...) and the api still exists for its interactive parts (waitlist signup, contact form) with matching entities. For an app, sections may be empty.
 The api array is the shared contract: frontend and backend are both generated from it. Keep it minimal, CRUD-shaped and consistent with entities.
 Every field's "rules" string is binding on both builders and must remove all room for interpretation. State, in a short phrase: whether the field is required or optional on create, whether null is an accepted value and what it means, the exact wire format for dates and times (pick one and name it, e.g. "ISO 8601 date-time string, or null while unfinished"), numeric range and whether the low end is a real value (e.g. "integer 0 to 5, where 0 means unrated and is a valid value"), and the allowed set for anything enum-like (e.g. "one of unread, reading, finished"). Most failed generations are the two builders disagreeing about exactly these details, one validating stricter than the other sends, so vagueness here costs a rebuild.
@@ -21,7 +24,7 @@ export async function plan(prompt) {
   const out = await chat('planner', [
     { role: 'system', content: SYSTEM },
     { role: 'user', content: prompt }
-  ], { validate: extractJson });
+  ], { validate: text => validatePlan(extractJson(text)) });
   return extractJson(out);
 }
 
@@ -32,8 +35,9 @@ Respond with ONLY a JSON object:
   "targets": ["frontend"] | ["backend"] | ["frontend", "backend"],
   "change_summary": "one sentence describing the change in build terms",
   "contract_changed": true | false,
-  "plan": { the COMPLETE updated build plan, same shape as the original, with api/entities/design_direction/sections edited only where this change requires }
+  "plan": ${PLAN_FORMAT}
 }
+Return the complete updated plan in the format above, even if the saved plan lacks some fields. Include "sections": [] for an app without sections. Preserve existing details unrelated to the request.
 Scoping rules:
 - Visual, copy, layout and interaction changes that need no new data are "frontend" only.
 - New or altered endpoints, validation or stored fields are "backend", and also "frontend" whenever the UI must call or display the change.
@@ -45,13 +49,12 @@ export async function planRefinement(buildPlan, instruction) {
   const out = await chat('planner', [
     { role: 'system', content: REFINE_SYSTEM },
     { role: 'user', content: `Existing build plan:\n${JSON.stringify(buildPlan, null, 2)}\n\nUser's refinement request:\n${instruction}` }
-  ], { validate: extractJson });
+  ], { validate: text => validateScope(extractJson(text)) });
   const parsed = extractJson(out);
-  const targets = (parsed.targets || []).filter((t) => t === 'frontend' || t === 'backend');
   return {
-    targets: targets.length ? targets : ['frontend'],
-    change_summary: parsed.change_summary || instruction,
-    contract_changed: !!parsed.contract_changed,
-    plan: { ...buildPlan, ...(parsed.plan || {}), name: buildPlan.name }
+    targets: parsed.targets,
+    change_summary: parsed.change_summary,
+    contract_changed: parsed.contract_changed,
+    plan: { ...buildPlan, ...parsed.plan, name: buildPlan.name }
   };
 }
