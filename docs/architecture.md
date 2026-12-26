@@ -36,6 +36,25 @@ generation structural check or roll back a failed refinement.
 | Telemetry | `src/telemetry.js`, `observability/` | Trace, metric and log names used by dashboards and Doctor |
 | UI | `ui/index.html`, `ui/app.html` | Plain HTML/CSS/JS, keyboard access, responsive states and SSE feed |
 
+## Model output checks
+
+The planner and critic validate each new JSON reply inside `chat`. A malformed
+reply uses the existing fallback model. If both attempts fail validation, the
+operation stops before saving files. Shape errors identify the field, for
+example `plan.entities[0].fields[1].rules`.
+
+- Plans require a name, summary and arrays for entities, API routes, pages and
+  sections. Empty lists are valid. Fields include their wire rules and routes
+  include a method, path and description. Extra properties are preserved.
+- Refinements require a complete new plan, a nonempty list of frontend or
+  backend targets, a change summary and a boolean contract flag. Existing
+  plans are still read as saved, even if they lack newer fields. The new
+  reply must supply required fields before merging. The app keeps its name.
+  Repeated targets count once.
+- Reviews require a pass or fail verdict and an issues array. Each issue
+  names a frontend or backend target, severity (high, medium or low) and a
+  description. A fail verdict requires at least one high severity issue.
+
 ## Artifacts
 
 `generated/<id>/` contains `public/index.html`, `server.js`, `plan.json`,
