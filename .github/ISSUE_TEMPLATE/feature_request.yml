@@ -1,6 +1,6 @@
 name: Feature proposal
 description: Explain a user problem and a focused improvement.
-labels: [enhancement]
+labels: [enhancement, "status: needs triage"]
 body:
   - type: textarea
     id: problem

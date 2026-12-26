@@ -1,6 +1,6 @@
 # Contributor roadmap
 
-Browse the [contribution task index](docs/contribution-backlog.md) for the expanded backlog, grouped by area with priority and difficulty. The index links 70 initial tasks, including 17 good first issues. GitHub issues hold live status and ownership.
+Browse the [contribution task index](docs/contribution-backlog.md) for the expanded backlog, grouped by area with priority and difficulty. The index links 80 tasks, including 22 good first issues, and every issue is labelled by area, priority and difficulty. GitHub issues hold live status and ownership.
 
 DevSwarm is an experimental local app generator. This roadmap describes proposed
 work, not committed release dates. [Open issues](https://github.com/himanshu748/devswarm/issues)
@@ -23,7 +23,10 @@ starting a large change.
 | [#2: Curl examples and response fixtures](https://github.com/himanshu748/devswarm/issues/2) | Runnable local examples with paid actions clearly marked | Good first issue |
 | [#4: SSE disconnect coverage](https://github.com/himanshu748/devswarm/issues/4) | Verify listener removal and event delivery | Good first issue |
 | [#3: Dashboard consistency checks](https://github.com/himanshu748/devswarm/issues/3) | Validate widget IDs/layout references and alert JSON relationships | Good first issue |
-| [#5: Validate fallback TTL configuration](https://github.com/himanshu748/devswarm/issues/5) | Finite, predictable routing override lifetimes | Good first issue |
+| [#88: Migrate to OpenTelemetry JS 2.x](https://github.com/himanshu748/devswarm/issues/88) | Clear current `npm audit` advisories and unblock grouped dependency updates | Help wanted |
+| [#94: `npm run dev` with auto-restart](https://github.com/himanshu748/devswarm/issues/94) | Remove the manual restart after every server edit | Good first issue |
+| [#95](https://github.com/himanshu748/devswarm/issues/95), [#96](https://github.com/himanshu748/devswarm/issues/96): Preview and agent test coverage | Baseline tests before changing preview lifecycle and agent prompts | Help wanted |
+| [#92: Windows and macOS CI](https://github.com/himanshu748/devswarm/issues/92) | Prove the no-token checks work for every contributor platform | Help wanted |
 
 ## Next: correctness and resilience
 
@@ -51,5 +54,6 @@ ESM architecture unless evidence supports a change.
 
 `good first issue` means a bounded change with clear starting files and checks.
 `help wanted` welcomes a contribution but can require design or broader testing.
-`bug`, `documentation` and `enhancement` describe the type of work. Labels are
+`bug`, `documentation` and `enhancement` describe the type of work. `area: *`,
+`priority: *` and `difficulty: *` labels match the task index. Labels are
 triage aids, not promises of assignment, reward or merge.

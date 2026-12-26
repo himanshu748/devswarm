@@ -1,6 +1,6 @@
 name: Bug report
 description: Report a reproducible problem. Keep security details private.
-labels: [bug]
+labels: [bug, "status: needs triage"]
 body:
   - type: markdown
     attributes:
