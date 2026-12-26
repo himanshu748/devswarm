@@ -49,6 +49,15 @@ npm start                     # http://localhost:4100
 
 Open http://127.0.0.1:4100. The server binds to loopback by default. Without `SIGNOZ_OTLP_ENDPOINT` set, spans print to the console; dashboards, trace statistics and Doctor health queries need SigNoz. `npm start` loads `.env` automatically.
 
+### Try a build without model credits
+
+Open http://127.0.0.1:4100/app?demo=1 after `npm start`. Choose **Replay success**
+to see planning, parallel agents, fallback routing, a critic catch, repair and
+completion, or **Replay failure** to see an interrupted build. No account or
+`HF_TOKEN` is needed. All events, timings and token counts are synthetic; this
+replay makes no API requests, writes no generated app and sends no telemetry.
+The normal live interface remains available at `/app`.
+
 What you can do straight away:
 
 - `/` the landing page. Its statistics come from SigNoz when it is connected, and fall back to static numbers when it is not.
