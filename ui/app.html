@@ -48,6 +48,14 @@
     border-radius:8px; padding:0 14px; font:500 12px 'Inter'; cursor:pointer;
   }
   button#cancel-refine:hover { color:var(--text); border-color:var(--dim); }
+  #demo-controls:not([hidden]) { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+  #demo-controls button, #demo-controls a {
+    border:1px solid var(--border); border-radius:8px; background:var(--panel);
+    color:var(--text); padding:7px 10px; font:500 12px 'Inter'; text-decoration:none; cursor:pointer;
+  }
+  #demo-controls button:disabled { opacity:.55; cursor:wait; }
+  #demo-controls strong { color:var(--planner); font-size:12px; }
+  body.demo-mode #f, body.demo-mode #signoz-link { display:none; }
   .header-links { display:flex; gap:14px; margin-left:auto; align-items:center; }
   .header-links a { color:var(--dim); font-size:12px; text-decoration:none; white-space:nowrap; }
   .header-links a:hover { color:var(--text); }
@@ -240,6 +248,12 @@
     <button id="dispatch">Dispatch</button>
     <button id="cancel-refine" type="button" hidden>Cancel</button>
   </form>
+  <div id="demo-controls" hidden>
+    <strong>Synthetic replay, no model calls</strong>
+    <button id="replay-success" type="button">Replay success</button>
+    <button id="replay-failure" type="button">Replay failure</button>
+    <a href="/app">Exit demo</a>
+  </div>
   <div id="plan-panel">
     <div class="plan-sheet">
       <div class="plan-head">
@@ -307,6 +321,7 @@ import { animate, stagger } from '/vendor/anime.esm.min.js';
 if (!matchMedia('(prefers-reduced-motion: reduce)').matches) window.fx = { animate, stagger };
 </script>
 <script>
+const demoMode = new URLSearchParams(window.location.search).get('demo') === '1';
 const ROLES = ['planner','frontend','backend','critic'];
 const CHIP_ROLES = ['planner','frontend','backend','critic','doctor'];
 const POS = { planner:[50,16], frontend:[24,54], backend:[76,54], critic:[50,86] };
@@ -342,6 +357,7 @@ for (const h of HINTS) {
   const b = document.createElement('button');
   b.className = 'hint-chip'; b.type = 'button'; b.textContent = h;
   b.addEventListener('click', () => {
+    if (demoMode) return;
     document.getElementById('prompt').value = 'Build me ' + h;
     document.getElementById('prompt').focus();
   });
@@ -416,7 +432,7 @@ const bars = {};
 const riverBars = [];
 let riverRaf = 0;
 let SIGNOZ_URL = 'http://localhost:8080';
-fetch('/api/config').then((r) => r.json()).then((c) => {
+if (!demoMode) fetch('/api/config').then((r) => r.json()).then((c) => {
   if (c.signozUrl) { SIGNOZ_URL = c.signozUrl; document.getElementById('signoz-link').href = SIGNOZ_URL; }
   document.getElementById('otlp-warn').classList.toggle('on', c.exporting === false);
 }).catch(() => {});
@@ -491,6 +507,7 @@ function relabelSpan(role, model) {
 
 // Hangar: every app the swarm has built, newest first.
 async function loadHangar() {
+  if (demoMode) return;
   try {
     const { apps } = await (await fetch('/api/generations')).json();
     const hangar = document.getElementById('hangar');
@@ -601,8 +618,12 @@ function exitRefineMode() {
 }
 document.getElementById('cancel-refine').addEventListener('click', exitRefineMode);
 
-const es = new EventSource('/api/events');
+if (!demoMode) {
+  const es = new EventSource('/api/events');
+  es.onmessage = (msg) => handleEvent(JSON.parse(msg.data));
+}
 document.getElementById('doctor-btn').addEventListener('click', async () => {
+  if (demoMode) return;
   const btn = document.getElementById('doctor-btn');
   btn.disabled = true; btn.textContent = 'Reading traces...';
   try {
@@ -617,8 +638,7 @@ document.getElementById('doctor-btn').addEventListener('click', async () => {
   btn.disabled = false; btn.textContent = 'Run diagnosis';
 });
 
-es.onmessage = (msg) => {
-  const e = JSON.parse(msg.data);
+function handleEvent(e) {
   // A tab opened after a run started never saw its 'planning' stage, so the
   // first span it receives arms it instead. Without this the vitals sit at
   // zero and every bar lays out against a genStart of 0.
@@ -661,7 +681,7 @@ es.onmessage = (msg) => {
   if (e.type === 'refined') {
     setStatus('swarm idle');
     generationLive = false; clearInterval(elapsedTimer);
-    document.getElementById('dispatch').disabled = false;
+    document.getElementById('dispatch').disabled = demoMode;
     ROLES.forEach(r => { deactivate(r); nodes[r].classList.remove('flagged'); });
     feed('doctor', `<b>${esc(e.verdict)}</b> · refinement ${e.refinement} · ${esc((e.targets || []).join(' + '))} · <a href="${esc(e.preview)}" target="_blank">open ${esc(e.name)}</a>`);
     loadHangar();
@@ -678,22 +698,79 @@ es.onmessage = (msg) => {
   if (e.type === 'done') {
     setStatus('swarm idle');
     generationLive = false; clearInterval(elapsedTimer);
-    document.getElementById('dispatch').disabled = false;
+    document.getElementById('dispatch').disabled = demoMode;
     ROLES.forEach(r => { deactivate(r); nodes[r].classList.remove('flagged'); });
-    feed('doctor', `<b>${esc(e.verdict)}</b> · ${e.regenerations} regens · ${e.catches} catches · <a href="${esc(e.preview)}" target="_blank">open ${esc(e.name)}</a>`);
+    const finish = demoMode ? `synthetic ${esc(e.name)}, no app created` : `<a href="${esc(e.preview)}" target="_blank">open ${esc(e.name)}</a>`;
+    feed('doctor', `<b>${esc(e.verdict)}</b> · ${e.regenerations} regens · ${e.catches} catches · ${finish}`);
     loadHangar();
   }
   if (e.type === 'generation_error' || e.type === 'llm_error') {
     setStatus('error');
     generationLive = false; clearInterval(elapsedTimer);
-    document.getElementById('dispatch').disabled = false;
+    document.getElementById('dispatch').disabled = demoMode;
     ROLES.forEach(deactivate);
     feed('critic', `<b>error</b> ${esc(String(e.reason || '').slice(0,110))}`);
   }
-};
+}
+
+if (demoMode) {
+  document.body.classList.add('demo-mode');
+  document.getElementById('demo-controls').hidden = false;
+  document.getElementById('dispatch').disabled = true;
+  document.getElementById('doctor-btn').disabled = true;
+  document.getElementById('doctor-btn').textContent = 'Unavailable in synthetic replay';
+  document.getElementById('hangar').insertAdjacentHTML('beforeend', '<div class="empty">Synthetic replay does not create or load apps.</div>');
+  document.getElementById('river-empty').textContent = 'Choose Replay success or Replay failure to explore the trace river.';
+  document.getElementById('status').setAttribute('aria-live', 'polite');
+  setStatus('demo ready');
+  const buttons = ['replay-success', 'replay-failure'].map(id => document.getElementById(id));
+  let replaying = false;
+  async function replay(scenario, trigger) {
+    if (replaying) return;
+    replaying = true;
+    buttons.forEach(button => { button.disabled = true; });
+    try {
+      for (const r of CHIP_ROLES) {
+        deactivate(r);
+        delete roleModels[r];
+        delete roleMs[r];
+        delete roleTokens[r];
+        delete bars[r];
+        nodes[r]?.classList.remove('flagged');
+        const sub = document.getElementById('sub-' + r);
+        if (sub) sub.textContent = '';
+      }
+      document.getElementById('feed').innerHTML = '<div class="empty">synthetic replay starting</div>';
+      generationLive = false;
+      chip();
+      const { demoEvents } = await import('/demo-events.js');
+      for (const [delay, event] of demoEvents(scenario)) {
+        if (delay) await new Promise(resolve => setTimeout(resolve, delay));
+        handleEvent(event);
+      }
+    } catch (error) {
+      handleEvent({ type: 'generation_error', reason: 'Synthetic replay unavailable: ' + String(error.message || error) });
+    } finally {
+      // Stop incomplete synthetic bars without inventing token usage.
+      for (const bar of riverBars) {
+        if (bar.t1 === null) {
+          bar.t1 = Date.now();
+          bar.bar.querySelector('.t').textContent = 'interrupted';
+        }
+      }
+      paintRiver();
+      buttons.forEach(button => { button.disabled = false; });
+      if (document.activeElement === document.body) trigger.focus();
+      replaying = false;
+    }
+  }
+  buttons[0].addEventListener('click', () => replay('success', buttons[0]));
+  buttons[1].addEventListener('click', () => replay('failure', buttons[1]));
+}
 
 document.getElementById('f').addEventListener('submit', (ev) => {
   ev.preventDefault();
+  if (demoMode) return;
   const prompt = document.getElementById('prompt').value.trim();
   if (!prompt) return;
   genStart = Date.now(); totalTokens = 0; generationLive = true;
@@ -717,7 +794,7 @@ document.getElementById('f').addEventListener('submit', (ev) => {
       })
       .catch((err) => {
         setStatus('error');
-        document.getElementById('dispatch').disabled = false;
+        document.getElementById('dispatch').disabled = demoMode;
         feed('critic', `<b>refine failed</b> ${esc(String(err.message || err).slice(0, 110))}`);
       });
     return;
