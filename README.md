@@ -29,10 +29,6 @@ model token or SigNoz account.
 - **Understand the code:** [architecture](docs/architecture.md), [local development](docs/development.md) and [API examples](docs/api.md).
 - **Get help:** [support](SUPPORT.md), [Code of Conduct](CODE_OF_CONDUCT.md) and [private security reporting](SECURITY.md).
 
-Built for the Agents of SigNoz hackathon by WeMakeDevs (July 20 to 26, 2026), Track 1: AI and Agent Observability.
-
-The hackathon's two required files are [`observability/casting.yaml`](observability/casting.yaml) and [`observability/casting.yaml.lock`](observability/casting.yaml.lock): the Foundry config this project's SigNoz was actually installed from, so the whole telemetry stack is reproducible rather than described.
-
 ## Run it on your laptop
 
 You need Git and Node 22 or newer. A Hugging Face token is needed for live
@@ -145,6 +141,14 @@ Previews are live. The generated Express server runs as a child process and requ
 ## What we learned
 
 The write-up is [BLOG.md](BLOG.md), and it is mostly about being wrong: a stale constant we blamed on a model, a provider limit we blamed on the model, a review gate we assumed was our strongest link, and a design system we were sure was helping that measurably was not. Every one of those was found by telemetry contradicting us rather than by reading the code again.
+
+## Project history and credits
+
+DevSwarm originated in WeMakeDevs' Agents of SigNoz hackathon (July 20 to 26,
+2026), Track 1: AI and Agent Observability. The checked-in Foundry files,
+[`observability/casting.yaml`](observability/casting.yaml) and
+[`observability/casting.yaml.lock`](observability/casting.yaml.lock), record the
+SigNoz installation used for the original project.
 
 DevSwarm was built with Claude Code.
 
