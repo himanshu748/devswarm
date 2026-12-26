@@ -50,7 +50,6 @@ example `plan.entities[0].fields[1].rules`.
   backend targets, a change summary and a boolean contract flag. Existing
   plans are still read as saved, even if they lack newer fields. The new
   reply must supply required fields before merging. The app keeps its name.
-  Repeated targets count once.
 - Reviews require a pass or fail verdict and an issues array. Each issue
   names a frontend or backend target, severity (high, medium or low) and a
   description. A fail verdict requires at least one high severity issue.

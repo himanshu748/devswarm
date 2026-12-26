@@ -52,7 +52,7 @@ export async function planRefinement(buildPlan, instruction) {
   ], { validate: text => validateScope(extractJson(text)) });
   const parsed = extractJson(out);
   return {
-    targets: [...new Set(parsed.targets)],
+    targets: parsed.targets,
     change_summary: parsed.change_summary,
     contract_changed: parsed.contract_changed,
     plan: { ...buildPlan, ...parsed.plan, name: buildPlan.name }
