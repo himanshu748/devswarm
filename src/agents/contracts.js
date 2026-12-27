@@ -44,7 +44,10 @@ export function validateReview(review) {
     requireValue(['high', 'medium', 'low'].includes(issue.severity), path + '.severity', 'high, medium or low');
     strings(issue, path, ['description']);
   });
+  const hasHigh = review.issues.some(issue => issue.severity === 'high');
   if (review.verdict === 'fail') {
-    requireValue(review.issues.some(issue => issue.severity === 'high'), 'review.issues', 'a high severity issue for fail');
+    requireValue(hasHigh, 'review.issues', 'a high severity issue for fail');
+  } else {
+    requireValue(!hasHigh, 'review.issues', 'no high severity issues for pass');
   }
 }
