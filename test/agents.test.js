@@ -132,6 +132,70 @@ test('a refinement must return a complete plan before merging with the saved pla
   assert.equal(calls.length, 2);
 });
 
+const contractCases = [
+  ['a new route', { api: [...build.api, { method: 'POST', path: '/plants', description: 'Add a plant' }] }, true],
+  ['a removed route', { api: [] }, true],
+  ['a new entity', { entities: [...build.entities, { name: 'Bed', fields: [field] }] }, true],
+  ['a stricter field', { entities: [{ name: 'Seedling', fields: [{ ...field, rules: 'required, 1 to 80 characters' }] }] }, true],
+  ['a new property of a route', { api: [{ ...build.api[0], auth: true }] }, true],
+  ['the same contract in another order', { api: [{ description: 'List plants', path: '/plants', method: 'get' }] }, false],
+  ['only visual parts', { pages: [{ name: 'Home', description: 'Compact list' }], sections: [{ name: 'Hero', purpose: 'Greet' }], design_direction: 'Moss green' }, false]
+];
+for (const [name, change, changed] of contractCases) {
+  test(`refinement scope follows the plans for ${name}`, async (t) => {
+    const updated = { ...build, ...change };
+    // Whatever the model says, one call is enough.
+    const calls = stubReplies(t, ...[true, false].map(flag => JSON.stringify({ ...scope, contract_changed: flag, plan: updated })));
+    for (const flag of [true, false]) {
+      const revised = await planRefinement(build, 'Change it');
+      assert.equal(revised.contract_changed, changed, `flag ${flag}`);
+      assert.deepEqual(revised.targets, changed ? ['frontend', 'backend'] : ['frontend'], `flag ${flag}`);
+      assert.deepEqual(revised.plan, updated);
+    }
+    assert.equal(calls.length, 2);
+  });
+}
+
+test('a correct contract change keeps its targets', async (t) => {
+  const plan = { ...build, api: [...build.api, { method: 'DELETE', path: '/plants/:id', description: 'Remove a plant' }] };
+  const correct = { ...scope, contract_changed: true, targets: ['backend'], plan };
+  stubReplies(t, JSON.stringify(correct));
+  assert.deepEqual(await planRefinement(build, 'Let me delete plants'), correct);
+});
+
+test('list order does not change the contract, and a repeated entry does not hide a missing one', async (t) => {
+  const other = { name: 'notes', type: 'string', rules: 'optional' };
+  const withFields = (...fields) => ({ ...build, entities: [{ name: 'Seedling', fields }] });
+  stubReplies(t, JSON.stringify({ ...scope, plan: withFields(other, field) }), JSON.stringify({ ...scope, plan: withFields(field, field) }));
+  assert.equal((await planRefinement(withFields(field, other), 'Compact')).contract_changed, false);
+  assert.equal((await planRefinement(withFields(field, other), 'Compact')).contract_changed, true);
+});
+
+test('filling in what an older plan lacks is not a contract change', async (t) => {
+  const older = { ...build, entities: [{ name: 'Seedling', fields: [{ name: 'title', type: 'string' }] }] };
+  const { entities, ...oldest } = build;
+  const added = { ...build, api: [...build.api, { method: 'POST', path: '/plants', description: 'Add a plant' }] };
+  stubReplies(t, JSON.stringify(scope), JSON.stringify(scope),
+    JSON.stringify({ ...scope, contract_changed: true }), JSON.stringify({ ...scope, plan: added }));
+  assert.deepEqual(await planRefinement(older, 'Compact'), scope);
+  assert.deepEqual(await planRefinement(oldest, 'Compact'), scope);
+  // With no entities to compare with, the model's flag counts.
+  const flagged = await planRefinement(oldest, 'Add notes');
+  assert.deepEqual([flagged.contract_changed, flagged.targets], [true, ['frontend', 'backend']]);
+  // A part that is there is still compared.
+  assert.equal((await planRefinement(oldest, 'Add plants')).contract_changed, true);
+});
+
+test('a property added inside a route body is a contract change, whatever its name', async (t) => {
+  const withBody = body => ({ ...build, api: [{ method: 'POST', path: '/plants', description: 'Add a plant', body }] });
+  const saved = withBody({ title: 'string' });
+  for (const name of ['description', 'type', 'fields']) {
+    stubReplies(t, JSON.stringify({ ...scope, plan: withBody({ title: 'string', [name]: 'string' }) }));
+    const revised = await planRefinement(saved, 'Store more');
+    assert.deepEqual([revised.contract_changed, revised.targets], [true, ['frontend', 'backend']], name);
+  }
+});
+
 test('planner checks every nested field and accepts empty lists and extra properties', async (t) => {
   const bad = { ...build, entities: [{ name: 'Plant', fields: [field, { name: 'n', type: 'number' }] }] };
   const empty = { ...build, api: [], entities: [], pages: [], custom: true };

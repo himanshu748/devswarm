@@ -50,6 +50,11 @@ example `plan.entities[0].fields[1].rules`.
   backend targets, a change summary and a boolean contract flag. Existing
   plans are still read as saved, even if they lack newer fields. The new
   reply must supply required fields before merging. The app keeps its name.
+- The saved and the new plan decide whether a refinement changes the contract,
+  not the model's flag. A route, entity or field that is added, removed or
+  worded differently is a change, and the backend is then always a target.
+  The order of properties and list entries, pages, sections and design do not
+  count, nor does a value that only the older saved plan lacked.
 - Reviews require a pass or fail verdict and an issues array. Each issue
   names a frontend or backend target, severity (high, medium or low) and a
   description. A fail verdict requires at least one high severity issue.

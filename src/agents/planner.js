@@ -1,5 +1,5 @@
 import { chat, extractJson } from '../llm.js';
-import { validatePlan, validateScope } from './contracts.js';
+import { reconcileScope, validatePlan, validateScope } from './contracts.js';
 
 const PLAN_FORMAT = `{
   "name": "kebab-case-app-name",
@@ -50,7 +50,7 @@ export async function planRefinement(buildPlan, instruction) {
     { role: 'system', content: REFINE_SYSTEM },
     { role: 'user', content: `Existing build plan:\n${JSON.stringify(buildPlan, null, 2)}\n\nUser's refinement request:\n${instruction}` }
   ], { validate: text => validateScope(extractJson(text)) });
-  const parsed = extractJson(out);
+  const parsed = reconcileScope(extractJson(out), buildPlan);
   return {
     targets: parsed.targets,
     change_summary: parsed.change_summary,
