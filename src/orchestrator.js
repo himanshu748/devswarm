@@ -3,6 +3,7 @@ import path from 'node:path';
 import { swarm, m, slog } from './telemetry.js';
 import { emit } from './bus.js';
 import { stopApp } from './apps.js';
+import { normalizeViewport } from './viewport.js';
 import { plan, planRefinement } from './agents/planner.js';
 import { generateFrontend, refineFrontend } from './agents/frontend.js';
 import { generateBackend, refineBackend } from './agents/backend.js';
@@ -184,9 +185,7 @@ export async function generate(prompt, onEvent = () => {}) {
 
       // Models occasionally mangle the viewport meta; a broken one silently
       // kills mobile rendering, so normalize it deterministically.
-      const VIEWPORT = '<meta name="viewport" content="width=device-width, initial-scale=1">';
-      frontendCode = frontendCode.replace(/<meta[^>]*viewport[^>]*>/i, VIEWPORT);
-      if (!frontendCode.includes(VIEWPORT)) frontendCode = frontendCode.replace(/<head>/i, `<head>\n${VIEWPORT}`);
+      frontendCode = normalizeViewport(frontendCode);
 
       // The name is model-authored; slugify before it touches paths or SQL.
       buildPlan.name = String(buildPlan.name || 'app').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40) || 'app';
@@ -284,9 +283,7 @@ export async function refine(id, instruction, onEvent = () => {}) {
       return v;
     });
 
-    const VIEWPORT = '<meta name="viewport" content="width=device-width, initial-scale=1">';
-    frontendCode = frontendCode.replace(/<meta[^>]*viewport[^>]*>/i, VIEWPORT);
-    if (!frontendCode.includes(VIEWPORT)) frontendCode = frontendCode.replace(/<head>/i, `<head>\n${VIEWPORT}`);
+    frontendCode = normalizeViewport(frontendCode);
 
     await Promise.all([
       writeFile(path.join(dir, 'public', 'index.html'), frontendCode),
