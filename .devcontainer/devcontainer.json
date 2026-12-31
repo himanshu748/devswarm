@@ -1,0 +1,20 @@
+{
+  "name": "DevSwarm",
+  "image": "mcr.microsoft.com/devcontainers/javascript-node:22",
+  "postCreateCommand": "npm ci && npm run verify",
+  "forwardPorts": [4100],
+  "portsAttributes": {
+    "4100": { "label": "Mission Control", "onAutoForward": "notify" }
+  },
+  "secrets": {
+    "HF_TOKEN": {
+      "description": "Optional. Hugging Face token, needed only for live generation (paid model calls).",
+      "documentationUrl": "https://huggingface.co/settings/tokens"
+    }
+  },
+  "customizations": {
+    "vscode": {
+      "extensions": ["editorconfig.editorconfig"]
+    }
+  }
+}

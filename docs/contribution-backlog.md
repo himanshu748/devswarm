@@ -1,6 +1,6 @@
 # Contribution task index
 
-This index maps the initial **70 contributor tasks**, including **17 good first issues**, to their GitHub discussions. Issue status, assignments and active PRs can change; the linked issue is the source of truth. Existing work is preserved, and these are distinct proposed contributions rather than committed delivery dates.
+This index maps **80 contributor tasks**, including **22 good first issues**, to their GitHub issues. Completed tasks are struck through. Issue status, assignments and active PRs can change; the linked issue is the source of truth. Existing work is preserved, and these are distinct proposed contributions rather than committed delivery dates.
 
 [All open issues](https://github.com/himanshu748/devswarm/issues?q=is%3Aissue%20is%3Aopen) · [Good first issues](https://github.com/himanshu748/devswarm/issues?q=is%3Aissue%20is%3Aopen%20label%3A%22good%20first%20issue%22) · [Help wanted](https://github.com/himanshu748/devswarm/issues?q=is%3Aissue%20is%3Aopen%20label%3A%22help%20wanted%22)
 
@@ -16,7 +16,6 @@ The new issue descriptions identify the inspected source revision. Code observat
 ## Start with correctness
 
 - [#7: Validate build plans and critic results before downstream use](https://github.com/himanshu748/devswarm/issues/7) (Agent contracts, intermediate).
-- [#21: Preserve 400 and 413 responses for JSON request parsing errors](https://github.com/himanshu748/devswarm/issues/21) (API, intermediate).
 - [#71: Recover form controls and timers after failed generation requests](https://github.com/himanshu748/devswarm/issues/71) (UI, intermediate).
 
 ## Browse by area
@@ -27,8 +26,8 @@ The new issue descriptions identify the inspected source revision. Code observat
 | [Agent contracts](#agent-contracts) | 3 | 0 |
 | [Artifacts](#artifacts) | 10 | 2 |
 | [Configuration](#configuration) | 3 | 2 |
-| [Contributor docs](#contributor-docs) | 2 | 2 |
-| [Developer tooling](#developer-tooling) | 1 | 0 |
+| [Contributor docs](#contributor-docs) | 4 | 4 |
+| [Developer tooling](#developer-tooling) | 5 | 3 |
 | [Doctor](#doctor) | 3 | 0 |
 | [Evaluation](#evaluation) | 1 | 0 |
 | [Model configuration](#model-configuration) | 2 | 0 |
@@ -38,15 +37,15 @@ The new issue descriptions identify the inspected source revision. Code observat
 | [Orchestration](#orchestration) | 5 | 2 |
 | [Preview proxy](#preview-proxy) | 3 | 0 |
 | [Preview runtime](#preview-runtime) | 5 | 0 |
-| [Telemetry](#telemetry) | 6 | 1 |
-| [Testing](#testing) | 2 | 0 |
+| [Telemetry](#telemetry) | 7 | 1 |
+| [Testing](#testing) | 5 | 1 |
 | [UI](#ui) | 8 | 3 |
 
 ## API
 
 | Issue and task | Priority | Difficulty |
 | --- | --- | --- |
-| [#21: Preserve 400 and 413 responses for JSON request parsing errors](https://github.com/himanshu748/devswarm/issues/21) | P1 | intermediate |
+| ~~[#21: Preserve 400 and 413 responses for JSON request parsing errors](https://github.com/himanshu748/devswarm/issues/21)~~ (done) | P1 | intermediate |
 | [#4: Test SSE delivery and cleanup when a client disconnects](https://github.com/himanshu748/devswarm/issues/4) | P2 | starter |
 | [#20: Handle HTTP server bind failures with actionable startup diagnostics](https://github.com/himanshu748/devswarm/issues/20) | P2 | starter |
 | [#22: Reject blank prompts and document bounded instruction sizes](https://github.com/himanshu748/devswarm/issues/22) | P2 | intermediate |
@@ -80,7 +79,7 @@ The new issue descriptions identify the inspected source revision. Code observat
 
 | Issue and task | Priority | Difficulty |
 | --- | --- | --- |
-| [#5: Validate fallback TTL configuration and cover invalid values](https://github.com/himanshu748/devswarm/issues/5) | P2 | starter |
+| ~~[#5: Validate fallback TTL configuration and cover invalid values](https://github.com/himanshu748/devswarm/issues/5)~~ (done) | P2 | starter |
 | [#18: Report unreadable .env files instead of silently ignoring every load error](https://github.com/himanshu748/devswarm/issues/18) | P2 | starter |
 | [#19: Validate server and preview port configuration at startup](https://github.com/himanshu748/devswarm/issues/19) | P2 | intermediate |
 
@@ -90,12 +89,18 @@ The new issue descriptions identify the inspected source revision. Code observat
 | --- | --- | --- |
 | [#2: Add runnable API examples and sanitized response fixtures](https://github.com/himanshu748/devswarm/issues/2) | P3 | starter |
 | [#75: Document Windows PowerShell setup and local command equivalents](https://github.com/himanshu748/devswarm/issues/75) | P3 | starter |
+| [#93: Validate relative Markdown links during npm run check](https://github.com/himanshu748/devswarm/issues/93) | P3 | starter |
+| [#97: Document exported helpers in src/llm.js and src/models.js with JSDoc](https://github.com/himanshu748/devswarm/issues/97) | P3 | starter |
 
 ## Developer tooling
 
 | Issue and task | Priority | Difficulty |
 | --- | --- | --- |
 | [#77: Provide an explicit synthetic event replay for no-token UI development](https://github.com/himanshu748/devswarm/issues/77) | P3 | intermediate |
+| [#92: Run contributor checks on Windows and macOS](https://github.com/himanshu748/devswarm/issues/92) | P2 | intermediate |
+| [#89: Enforce the no em or en dash convention in npm run check](https://github.com/himanshu748/devswarm/issues/89) | P3 | starter |
+| [#90: Run git diff --check against the pull request base in CI](https://github.com/himanshu748/devswarm/issues/90) | P3 | starter |
+| [#94: Add an npm run dev script that restarts the server on source changes](https://github.com/himanshu748/devswarm/issues/94) | P3 | starter |
 
 ## Doctor
 
@@ -175,10 +180,11 @@ The new issue descriptions identify the inspected source revision. Code observat
 
 | Issue and task | Priority | Difficulty |
 | --- | --- | --- |
-| [#37: Count failed model attempts and their latency in LLM metrics](https://github.com/himanshu748/devswarm/issues/37) | P2 | intermediate |
+| ~~[#37: Count failed model attempts and their latency in LLM metrics](https://github.com/himanshu748/devswarm/issues/37)~~ (done) | P2 | intermediate |
 | [#49: Keep generated app tracing optional when no collector is configured](https://github.com/himanshu748/devswarm/issues/49) | P2 | intermediate |
 | [#59: Drain traces, metrics and logs during graceful server shutdown](https://github.com/himanshu748/devswarm/issues/59) | P2 | advanced |
 | [#60: Add configurable prompt and instruction capture for telemetry privacy](https://github.com/himanshu748/devswarm/issues/60) | P2 | advanced |
+| [#88: Migrate to OpenTelemetry JS 2.x and clear npm audit advisories](https://github.com/himanshu748/devswarm/issues/88) | P2 | advanced |
 | [#68: Make collector endpoint precedence consistent with reported export status](https://github.com/himanshu748/devswarm/issues/68) | P2 | intermediate |
 | [#61: Use one source of truth for telemetry service version metadata](https://github.com/himanshu748/devswarm/issues/61) | P3 | starter |
 
@@ -188,6 +194,9 @@ The new issue descriptions identify the inspected source revision. Code observat
 | --- | --- | --- |
 | [#45: Exercise the full generation pipeline with synthetic agents](https://github.com/himanshu748/devswarm/issues/45) | P2 | intermediate |
 | [#76: Syntax-check inline UI scripts in the default verification command](https://github.com/himanshu748/devswarm/issues/76) | P2 | intermediate |
+| [#95: Cover the preview child lifecycle in src/apps.js with a synthetic app](https://github.com/himanshu748/devswarm/issues/95) | P2 | intermediate |
+| [#96: Test agent message assembly and reply parsing with a stubbed model](https://github.com/himanshu748/devswarm/issues/96) | P2 | intermediate |
+| [#91: Report test coverage with the built-in Node test runner](https://github.com/himanshu748/devswarm/issues/91) | P3 | starter |
 
 ## UI
 
@@ -199,5 +208,5 @@ The new issue descriptions identify the inspected source revision. Code observat
 | [#69: Show planner API descriptions in the plan inspector](https://github.com/himanshu748/devswarm/issues/69) | P2 | starter |
 | [#70: Show SSE connection loss and recovery without losing run state](https://github.com/himanshu748/devswarm/issues/70) | P2 | intermediate |
 | [#72: Distinguish hangar loading, empty history and request failure](https://github.com/himanshu748/devswarm/issues/72) | P2 | starter |
-| [#74: Render zero-valued live statistics instead of stale fallback numbers](https://github.com/himanshu748/devswarm/issues/74) | P2 | starter |
+| ~~[#74: Render zero-valued live statistics instead of stale fallback numbers](https://github.com/himanshu748/devswarm/issues/74)~~ (done) | P2 | starter |
 | [#73: Add client-side search and verdict filtering to the generation hangar](https://github.com/himanshu748/devswarm/issues/73) | P3 | intermediate |
