@@ -5,77 +5,14 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>DevSwarm Mission Control</title>
 <link rel="icon" type="image/png" href="/favicon.png">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/studio.css">
 <style>
-  :root {
-    --bg:#0B0E14; --panel:rgba(19,23,34,0.72); --border:#1F2635; --text:#E6E9F0; --dim:#8A93A6;
-    --planner:#F5A623; --frontend:#22D3EE; --backend:#A78BFA; --critic:#F87171; --doctor:#4ADE80;
-  }
-  * { box-sizing:border-box; margin:0; }
-  body {
-    background:var(--bg); color:var(--text);
-    font:14px/1.5 'Inter',-apple-system,sans-serif;
-    height:100vh; display:flex; flex-direction:column; overflow:hidden;
-  }
-  .mono { font-family:'JetBrains Mono',monospace; }
-  :focus-visible { outline:2px solid var(--frontend); outline-offset:2px; }
-  a { color:inherit; }
-
-  /* header */
-  header { display:flex; align-items:center; gap:16px; padding:12px 20px; border-bottom:1px solid var(--border); flex-wrap:wrap; }
-  .wordmark { font:700 15px 'Space Grotesk'; letter-spacing:0.22em; white-space:nowrap; text-decoration:none; }
-  .wordmark em { font-style:normal; color:var(--dim); font-weight:500; }
-  form { flex:1; display:flex; gap:10px; max-width:680px; }
-  input#prompt {
-    flex:1; background:var(--panel); border:1px solid var(--border); border-radius:8px;
-    padding:9px 14px; color:var(--text); font-size:14px;
-  }
-  input#prompt:focus { outline:none; border-color:var(--frontend); }
-  button#dispatch {
-    background:var(--frontend); color:#04222A; border:0; border-radius:8px;
-    padding:9px 20px; font:600 13px 'Inter'; letter-spacing:0.04em; cursor:pointer;
-  }
-  button#dispatch:disabled { background:var(--border); color:var(--dim); cursor:wait; }
-  form.refining button#dispatch { background:var(--doctor); color:#052B14; }
-  #refine-tag {
-    display:flex; align-items:center; flex:none; padding:0 10px; height:36px; border-radius:8px;
-    background:color-mix(in srgb, var(--doctor) 14%, transparent); color:var(--doctor);
-    border:1px solid color-mix(in srgb, var(--doctor) 34%, transparent); font-size:11px; white-space:nowrap;
-  }
-  button#cancel-refine {
-    flex:none; background:none; border:1px solid var(--border); color:var(--dim);
-    border-radius:8px; padding:0 14px; font:500 12px 'Inter'; cursor:pointer;
-  }
-  button#cancel-refine:hover { color:var(--text); border-color:var(--dim); }
-  #demo-controls:not([hidden]) { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
-  #demo-controls button, #demo-controls a {
-    border:1px solid var(--border); border-radius:8px; background:var(--panel);
-    color:var(--text); padding:7px 10px; font:500 12px 'Inter'; text-decoration:none; cursor:pointer;
-  }
-  #demo-controls button:disabled { opacity:.55; cursor:wait; }
-  #demo-controls strong { color:var(--planner); font-size:12px; }
-  body.demo-mode #f, body.demo-mode #signoz-link { display:none; }
-  .header-links { display:flex; gap:14px; margin-left:auto; align-items:center; }
-  .header-links a { color:var(--dim); font-size:12px; text-decoration:none; white-space:nowrap; }
-  .header-links a:hover { color:var(--text); }
-  #status { color:var(--dim); font-size:12px; display:flex; align-items:center; gap:8px; white-space:nowrap; }
-  #status::before { content:''; width:7px; height:7px; border-radius:50%; background:var(--dim); }
-  #status.live { color:var(--doctor); }
-  #status.live::before { background:var(--doctor); }
-  /* Shown only when the swarm has nowhere to export to. Silent telemetry looks
-     exactly like a healthy swarm until you go looking for the traces. */
-  #otlp-warn {
-    display:none; align-items:center; gap:7px; padding:4px 10px; border-radius:999px;
-    font-size:11px; color:var(--critic); white-space:nowrap; cursor:help;
-    background:color-mix(in srgb, var(--critic) 12%, transparent);
-    border:1px solid color-mix(in srgb, var(--critic) 34%, transparent);
-  }
-  #otlp-warn.on { display:flex; }
-
   /* plan viewer */
-  #plan-panel { display:none; position:fixed; inset:0; z-index:20; background:rgba(0,0,0,.62); backdrop-filter:blur(3px); }
-  #plan-panel.on { display:block; }
+  #plan-panel {
+    width:100%; height:100%; max-width:none; max-height:none; padding:0;
+    color:inherit; border:0; background:transparent;
+  }
+  #plan-panel::backdrop { background:rgba(0,0,0,.62); backdrop-filter:blur(3px); }
   .plan-sheet {
     position:absolute; top:0; right:0; bottom:0; width:min(640px, 94vw); overflow-y:auto;
     background:var(--panel); border-left:1px solid var(--border); padding:0 26px 40px;
@@ -84,14 +21,14 @@
     position:sticky; top:0; display:flex; align-items:center; justify-content:space-between; gap:16px;
     padding:18px 0 14px; background:var(--panel); border-bottom:1px solid var(--border); margin-bottom:20px;
   }
-  #plan-title { font-size:13px; color:var(--text); }
-  #plan-close { background:none; border:1px solid var(--border); color:var(--dim); border-radius:8px; padding:4px 12px; font:500 11px 'Inter'; cursor:pointer; }
+  #plan-title { overflow-wrap:anywhere; font-size:13px; color:var(--text); }
+  #plan-close { background:none; border:1px solid var(--border); color:var(--dim); border-radius:8px; padding:4px 12px; font:500 11px var(--type); cursor:pointer; }
   #plan-close:hover { color:var(--text); border-color:var(--dim); }
   #plan-body h4 { margin:26px 0 10px; font-size:11px; letter-spacing:.14em; text-transform:uppercase; color:var(--dim); font-weight:600; }
   .plan-summary { font-size:14px; line-height:1.55; color:var(--text); margin:0; }
   .plan-design { font-size:12.5px; line-height:1.6; color:var(--dim); margin:0; }
   .plan-meta { display:flex; flex-wrap:wrap; gap:6px; margin-top:14px; }
-  .plan-chip { font:500 10.5px 'JetBrains Mono', monospace; color:var(--dim); border:1px solid var(--border); border-radius:999px; padding:3px 9px; }
+  .plan-chip { font:500 10.5px var(--code), monospace; color:var(--dim); border:1px solid var(--border); border-radius:999px; padding:3px 9px; }
   .plan-chip.strong { color:var(--planner); border-color:color-mix(in srgb, var(--planner) 40%, transparent); }
   .plan-api { list-style:none; padding:0; margin:0; display:flex; flex-direction:column; gap:6px; font-size:11.5px; }
   .plan-api b { color:var(--backend); font-weight:600; }
@@ -99,68 +36,17 @@
   .plan-table th { text-align:left; font-weight:500; color:var(--dim); padding:4px 10px 6px 0; border-bottom:1px solid var(--border); font-size:10.5px; }
   .plan-table td { padding:7px 10px 7px 0; border-bottom:1px solid color-mix(in srgb, var(--border) 55%, transparent); vertical-align:top; line-height:1.45; }
   .plan-table td.dim { color:var(--dim); }
-  #otlp-warn::before { content:''; width:6px; height:6px; border-radius:50%; background:var(--critic); flex:none; }
 
-  /* layout */
-  main { flex:1; display:grid; grid-template-columns:1fr 320px; grid-template-rows:minmax(0,1fr) 215px 148px; min-height:0; }
-  section { border-right:1px solid var(--border); border-bottom:1px solid var(--border); min-height:0; position:relative; }
-  .zone-title {
-    position:absolute; top:10px; left:14px; z-index:3;
-    font:500 10px 'Space Grotesk'; letter-spacing:0.28em; color:var(--dim); text-transform:uppercase;
-  }
-
-  /* swarm graph */
-  #graph { grid-row:1; grid-column:1; }
-  #edges { position:absolute; inset:0; width:100%; height:100%; }
-  #edges line { stroke:var(--border); stroke-width:1.5; }
-  #edges line.flow { stroke-dasharray:6 8; animation:flow 0.8s linear infinite; }
-  @keyframes flow { to { stroke-dashoffset:-14; } }
-  .node { position:absolute; transform:translate(-50%,-50%); text-align:center; width:150px; z-index:2; }
-  .node .dot {
-    width:52px; height:52px; border-radius:50%; margin:0 auto 6px;
-    background:var(--panel); border:1.5px solid var(--border);
-    display:flex; align-items:center; justify-content:center;
-    font:500 10px 'Space Grotesk'; letter-spacing:0.12em; text-transform:uppercase; color:var(--dim);
-    position:relative; transition:border-color .2s, color .2s, box-shadow .2s;
-  }
-  .node.active .dot { border-color:var(--c); color:var(--c); box-shadow:0 0 22px color-mix(in srgb, var(--c) 40%, transparent); }
-  .node.active .dot::after {
-    content:''; position:absolute; inset:-7px; border-radius:50%;
-    border:1px solid var(--c); animation:pulse 1.6s ease-out infinite;
-  }
-  @keyframes pulse { from { transform:scale(0.85); opacity:0.9; } to { transform:scale(1.35); opacity:0; } }
-  .node.flagged .dot { border-color:var(--critic); box-shadow:0 0 22px color-mix(in srgb, var(--critic) 45%, transparent); }
-  .node .sub { font-size:10.5px; color:var(--dim); min-height:30px; }
-  .node .sub b { color:var(--c); font-weight:500; display:block; }
-  .flag {
-    display:inline-block; margin-top:3px; padding:1px 7px; border-radius:99px;
-    background:color-mix(in srgb, var(--critic) 16%, transparent); color:var(--critic);
-    font-size:9.5px; letter-spacing:0.06em;
-  }
-  #hints { display:flex; gap:8px; flex-wrap:wrap; margin-top:8px; }
-  .hint-chip {
-    background:var(--panel); border:1px solid var(--border); border-radius:99px;
-    color:var(--dim); font-size:11px; padding:5px 12px; cursor:pointer; transition:color .15s, border-color .15s;
-  }
-  .hint-chip:hover { color:var(--text); border-color:var(--frontend); }
-
-  /* trace river */
-  #river { grid-row:2; grid-column:1; overflow-y:auto; padding:34px 14px 10px; }
-  .empty { color:var(--dim); font-size:12px; padding:8px 2px; }
-  .span-row { display:grid; grid-template-columns:190px 1fr; gap:10px; align-items:center; margin-bottom:5px; }
-  .span-name { font-size:11px; color:var(--dim); text-align:right; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; text-decoration:none; }
-  .span-track { position:relative; height:16px; }
+  .flag { display:block; color:var(--critic); }
   .span-bar {
-    position:absolute; height:100%; border-radius:3px; min-width:3px;
-    background:color-mix(in srgb, var(--c) 30%, transparent); border-left:2.5px solid var(--c);
+    position:absolute; height:100%; border-radius:2px; min-width:1px;
+    background:color-mix(in srgb, var(--c) 46%, transparent); border-left:2px solid var(--c);
   }
-  .span-bar .t { position:absolute; left:calc(100% + 7px); top:-1px; font-size:10px; color:var(--dim); white-space:nowrap; }
 
-  /* hangar */
-  #hangar { grid-row:3; grid-column:1; display:flex; gap:10px; overflow-x:auto; overflow-y:hidden; padding:32px 14px 12px; align-items:stretch; }
+  /* Saved projects */
   .app-card {
-    min-width:212px; max-width:212px; background:var(--panel); border:1px solid var(--border);
-    border-radius:10px; padding:9px 12px; display:flex; flex-direction:column; gap:4px; font-size:11px;
+    min-width:0; min-height:134px; background:var(--panel); border:1px solid var(--border-strong);
+    border-radius:10px; padding:16px; display:flex; flex-direction:column; gap:4px; font-size:12px;
   }
   .app-card .app-name { font-size:11.5px; font-weight:600; color:var(--text); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   .app-card .meta { color:var(--dim); display:flex; gap:6px; align-items:center; }
@@ -169,18 +55,40 @@
   .verdict.fail { background:color-mix(in srgb, var(--critic) 16%, transparent); color:var(--critic); }
   .verdict.none { background:var(--border); color:var(--dim); }
   .live-dot { width:6px; height:6px; border-radius:50%; background:var(--doctor); flex:none; }
-  .app-card .links { margin-top:auto; display:flex; gap:10px; }
-  .app-card .links a { color:var(--frontend); font-size:10.5px; font-weight:600; text-decoration:none; }
+  .app-card .links { margin-top:auto; display:flex; gap:14px; flex-wrap:wrap; }
+  .app-card .links a { color:var(--frontend); font-size:12px; font-weight:600; padding:6px 0; text-decoration:none; }
   .app-card .links a.dim-link { color:var(--dim); font-weight:500; }
 
+  /* Saved project details */
+  .app-card a.app-name { color:var(--acid); font-size:14px; text-underline-offset:3px; }
+  #saved {
+    margin:auto; width:min(480px,94vw); padding:22px; border:1px solid var(--border-strong);
+    border-radius:16px; color:var(--text); background:var(--panel); overflow-wrap:anywhere;
+  }
+  #saved::backdrop { background:rgba(0,0,0,.65); }
+  #saved header, #saved footer, #saved nav { display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
+  #saved header { padding:0 0 12px; justify-content:space-between; }
+  #saved h2 { font-size:20px; letter-spacing:-.04em; }
+  #saved #saved-status { color:var(--acid); font:18px var(--code); }
+  #saved p, #saved dl { margin:14px 0; color:var(--dim); font-size:14px; }
+  #saved dt { margin-top:10px; font-size:12px; }
+  #saved dd { color:var(--text); }
+  #saved button, #saved a {
+    font:inherit; color:var(--text); background:none; border:1px solid var(--border-strong);
+    border-radius:8px; padding:10px 12px; text-decoration:none; cursor:pointer;
+  }
+  #saved nav { border-top:1px solid var(--border-strong); padding-top:14px; }
+  #saved nav span { margin-right:auto; }
+  #saved #saved-preview { color:var(--bg); background:var(--acid); border-color:var(--acid); font-weight:600; }
+
   /* vitals rail */
-  #rail { grid-row:1 / 4; grid-column:2; border-right:0; overflow-y:auto; padding:36px 14px 14px; display:flex; flex-direction:column; gap:16px; }
-  .vitals-row { display:flex; gap:18px; }
-  .vital-num { font:500 26px 'JetBrains Mono'; font-variant-numeric:tabular-nums; letter-spacing:-0.02em; }
+  #rail { grid-area:rail; display:flex; flex-direction:column; gap:20px; }
+  .vitals-row { display:flex; gap:30px; flex-wrap:wrap; }
+  .vital-num { font:500 26px var(--code); font-variant-numeric:tabular-nums; letter-spacing:-0.02em; }
   .vital-label { font-size:10.5px; color:var(--dim); letter-spacing:0.12em; text-transform:uppercase; margin-top:2px; }
   .roles { display:flex; flex-direction:column; gap:7px; }
   .role-chip {
-    display:flex; align-items:center; gap:8px; padding:7px 10px;
+    display:flex; align-items:center; gap:8px; padding:10px 12px;
     background:var(--panel); border:1px solid var(--border); border-radius:8px; font-size:11px;
   }
   .role-chip .swatch { width:8px; height:8px; border-radius:2px; background:var(--c); flex:none; }
@@ -193,8 +101,8 @@
   }
   #feed { display:flex; flex-direction:column; gap:6px; }
   .feed-item {
-    padding:7px 10px; background:var(--panel); border:1px solid var(--border);
-    border-left:2.5px solid var(--c, var(--border)); border-radius:6px; font-size:11px; color:var(--dim);
+    padding:12px; background:var(--panel); border:1px solid var(--border);
+    border-left:2.5px solid var(--c, var(--border)); border-radius:6px; font-size:13px; color:var(--dim);
     overflow-wrap:anywhere;
   }
   .feed-item b { color:var(--text); font-weight:500; }
@@ -202,7 +110,7 @@
   #doctor-btn {
     width:100%; background:color-mix(in srgb, var(--doctor) 16%, transparent); color:var(--doctor);
     border:1px solid color-mix(in srgb, var(--doctor) 40%, transparent); border-radius:8px;
-    padding:8px 12px; font:600 12px 'Inter'; cursor:pointer;
+    padding:8px 12px; font:600 12px var(--type); cursor:pointer;
   }
   #doctor-btn:disabled { opacity:0.55; cursor:wait; }
   #doctor-card {
@@ -212,49 +120,221 @@
   }
   #doctor-card b { color:var(--text); }
 
+  [hidden], .demo-mode .live-only, .demo-mode #f, .demo-mode #hangar, body:not(.demo-mode) .leave,
+  #f.refining ~ #starters, #f[aria-busy=true] ~ #starters { display:none !important; }
+  .mast {
+    display:flex; gap:32px; align-items:center; border-bottom:1px solid var(--border);
+    background:var(--bg); padding:0 var(--gutter); min-height:76px;
+  }
+  .mast a { text-decoration:none; }
+  #jump { display:flex; gap:30px; align-self:stretch; }
+  #jump a { display:grid; place-items:center; color:var(--dim); font-size:14px; border-bottom:2px solid transparent; }
+  #jump a[aria-current], #jump a:hover { color:var(--text); border-color:var(--acid); }
+  #status { display:flex; align-items:center; gap:9px; color:var(--dim); margin-left:auto; font:12px var(--code); }
+  #status::before,.dot::before { content:""; display:inline-block; width:7px; height:7px; border-radius:50%; background:currentColor; }
+  #status.live { color:var(--acid); }
+  .replay-link, .leave, #replay-failure, #actions button, #cancel-refine {
+    background:transparent; border:1px solid var(--border-strong); padding:11px 15px;
+    font:500 13px var(--type); border-radius:8px; color:var(--text);
+  }
+  .replay-link::before { content:''; display:inline-block; margin-right:10px; border:5px solid transparent; border-left:8px solid var(--acid); border-right:0; }
+  .replay-link:hover,.leave:hover,#replay-failure:hover,#actions button:hover,#cancel-refine:hover,#saved button:hover,#saved a:hover { border-color:var(--acid); }
+  main {
+    max-width:1720px; padding:0 var(--gutter) 60px; margin:auto;
+    display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); column-gap:6%;
+    grid-template-areas:"project graph" "hangar hangar" "river rail";
+  }
+  section { min-width:0; scroll-margin-top:18px; }
+  #project { grid-area:project; min-width:0; align-self:center; padding:52px 0; }
+  #project-help { clear:both; max-width:45ch; color:var(--dim); font-size:clamp(16px,1.2vw,20px); line-height:1.55; }
+  #f { margin:30px 0 12px; border:1px solid #50534b; background:var(--panel); border-radius:16px; padding:18px 20px 16px; }
+  #f:focus-within { border-color:var(--acid); }
+  #prompt-label, .vital-label, #run-label, #demo-controls strong {
+    color:var(--dim); font:500 11px/1.5 var(--code); text-transform:uppercase; letter-spacing:.1em;
+  }
+  #prompt-label { color:var(--acid); }
+  #prompt { color:var(--text); width:100%; padding:8px 0; resize:vertical; display:block; background:none; border:0; outline:none; font:18px/1.45 var(--type); min-height:87px; }
+  #prompt:focus-visible { outline:1px solid var(--acid); outline-offset:2px; border-radius:4px; }
+  #prompt::placeholder { color:#a7aa9e; }
+  .composer-tools, #actions, #demo-controls { display:flex; align-items:center; flex-wrap:wrap; gap:10px; }
+  .composer-tools small { color:var(--dim); font-size:12px; margin-right:auto; }
+  #refine-tag { font:14px var(--code); display:block; margin-bottom:10px; overflow-wrap:anywhere; }
+  #demo-controls { margin-top:32px; }
+  #demo-controls strong { width:100%; margin-bottom:5px; color:var(--acid); }
+  #replay-failure { min-height:46px; font-size:14px; }
+  .cost { font-size:12px; color:var(--faint); }
+  #starters, #outcome[data-state] { margin-top:26px; }
+  #hints { display:flex; gap:8px; flex-wrap:wrap; margin-top:10px; }
+  .hint-chip {
+    display:flex; align-items:center; gap:8px; background:none; color:var(--dim); border:1px solid var(--border);
+    font-size:13px; min-height:38px; border-radius:40px; padding:7px 14px;
+  }
+  .hint-chip::before { content:"+"; font:18px/1 var(--code); color:var(--acid); }
+  .hint-chip:hover { color:var(--text); background:#22241e; }
+  #outcome[data-state] { border-left:2px solid var(--acid); padding-left:18px; overflow-wrap:anywhere; }
+  #outcome[data-state=error] { border-color:var(--critic); }
+  #outcome[data-state=saved] ~ #starters { display:none; }
+  #result-title { font-size:18px; }
+  #outcome[data-state=error] #result-title { color:var(--critic); }
+  #result-detail { color:var(--dim); font-size:14px; max-height:8em; overflow:auto; white-space:pre-wrap; }
+  #actions { margin-top:14px; }
+  #preview { background:var(--acid); color:var(--bg); padding:10px 18px; text-decoration:none; border-radius:8px; font:600 14px var(--type); }
+  #graph { grid-area:graph; align-self:center; padding:30px 0 38px; }
+  .drawing { position:relative; aspect-ratio:640/520; }
+  .drawing svg { display:block; width:100%; height:100%; overflow:visible; }
+  .plate { cursor:pointer; }
+  .node { position:absolute; width:24%; text-align:left; }
+  .node.planner { top:12%; left:1%; }
+  .node.frontend { top:34%; right:1%; text-align:right; }
+  .node.backend { top:51%; left:1%; }
+  .node.critic { top:71%; right:1%; text-align:right; }
+  .dot {
+    min-height:42px; background:var(--bg); color:var(--c); padding:8px 0; border:none;
+    display:inline-flex; align-items:center; gap:9px; text-transform:capitalize; font:500 clamp(13px,1.1vw,17px) var(--type);
+  }
+  .dot::before { border-radius:1px; }
+  .dot:hover,.dot[aria-pressed=true] { text-decoration:underline; text-underline-offset:5px; }
+  .node.active .dot { font-weight:bold; }
+  .node.active .dot::before { outline:1px solid currentColor; outline-offset:3px; }
+  #status[data-error] { color:var(--critic); }
+  .node.flagged .dot { text-decoration:underline wavy var(--critic); }
+  .sub { color:var(--dim); font:11px/1.5 var(--code); }
+  .sub b { display:block; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; color:var(--c); font-weight:400; }
+  #explain { color:var(--dim); text-align:center; font-size:13px; min-height:38px; }
+  #progress { padding:14px 0 0; }
+  #steps { list-style:none; display:flex; gap:6px; padding:0; margin:10px 0 8px; counter-reset:stage; }
+  #steps li { position:relative; flex:1; padding:10px 0 0; font-size:14px; color:var(--dim); counter-increment:stage; }
+  #steps li::before { content:"0" counter(stage); margin-right:8px; font:11px var(--code); opacity:.8; }
+  #steps li::after { content:""; position:absolute; inset:0 0 auto; height:2px; background:#474a40; transform-origin:left; }
+  #steps [aria-current] { color:var(--acid); font-weight:600; }
+  #steps [aria-current]::after, #steps .passed::after { background:var(--acid); }
+  #activity { color:var(--dim); font-size:13px; min-height:40px; overflow-wrap:anywhere; }
+  #hangar,#river,#rail { border-top:1px solid var(--border); padding:24px 0 32px; }
+  .zone-title { font:500 22px/1.3 var(--type); letter-spacing:-.04em; color:var(--text); }
+  #hangar { grid-area:hangar; display:grid; grid-auto-flow:column; grid-auto-columns:minmax(245px,1fr); grid-template-rows:auto auto; gap:12px; overflow-x:auto; }
+  .hangar-heading { grid-column:1; grid-row:1; position:sticky; left:0; }
+  #hangar > .app-card { grid-row:2; }
+  #hangar-status:not(:empty) { margin:6px 0; font-size:14px; color:var(--dim); }
+  #hangar-retry { font:inherit; color:var(--text); background:var(--panel); border:1px solid var(--border-strong); border-radius:8px; padding:4px 10px; cursor:pointer; }
+  #hangar-retry[aria-disabled="true"] { opacity:.55; cursor:wait; }
+  .app-card .links a:hover { text-decoration:underline; }
+  .empty { font-size:14px; color:var(--dim); padding:12px 0; }
+  #river { grid-area:river; overflow:auto; }
+  #river .zone-title { margin-bottom:18px; }
+  .span-row { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:6px; margin:16px 0; }
+  .span-name { overflow-wrap:anywhere; font-size:12px; color:var(--dim); }
+  .span-track { position:relative; grid-column:1 / -1; height:8px; background:var(--surface); }
+  .span-row .t { font-size:12px; }
+  .header-links { display:flex; flex-wrap:wrap; align-items:center; gap:15px; font-size:13px; }
+  #otlp-warn { display:none; color:var(--critic); }
+  #otlp-warn.on { display:block; }
+  body.demo-mode .header-links { display:none; }
+  #doctor-btn,#plan-close { font:500 14px var(--type); padding:10px 14px; }
+
+  .plan-sheet { background:var(--bg); }
+  @media (prefers-reduced-motion:no-preference) {
+    .hint-chip:hover { transform:translateY(-2px); }
+    .plate { transition:transform .28s ease-out, opacity .25s; }
+    .drawing:has(.active) .plate { opacity:.55; }
+    .drawing:has(.planner:is(.active,:hover,:focus-within)) .plate.planner,
+    .drawing:has(.frontend:is(.active,:hover,:focus-within)) .plate.frontend,
+    .drawing:has(.backend:is(.active,:hover,:focus-within)) .plate.backend,
+    .drawing:has(.critic:is(.active,:hover,:focus-within)) .plate.critic,
+    .plate:hover { transform:translateY(-12px); opacity:1; }
+    #steps [aria-current]::after { animation:advance .32s ease-out; }
+    @keyframes advance { from { transform:scaleX(.1); } }
+    .feed-item,#saved[open],.app-card { animation:enter .2s ease-out; }
+    @keyframes enter { from { opacity:0; transform:translateY(6px); } }
+  }
+  @media (max-width:1100px) {
+    :root { --gutter:3vw; }
+    .mast,#jump { gap:18px; }
+    main { column-gap:4%; }
+    .replay-link { padding:10px; }
+    #project { padding:38px 0; }
+    .node { width:25%; }
+    .sub { font-size:10px; }
+  }
   @media (max-width:900px) {
-    body { overflow:auto; height:auto; }
-    main { display:flex; flex-direction:column; }
-    #graph { height:380px; }
-    #river { min-height:180px; }
-    #rail { grid-row:auto; }
-    form { flex-basis:100%; order:3; max-width:none; }
-    .header-links { margin-left:0; }
+    .mast { flex-wrap:wrap; gap:10px; padding:16px var(--gutter) 0; }
+    #jump { order:4; flex-basis:100%; justify-content:space-between; }
+    #jump a { min-height:42px; }
+    #status { font-size:11px; }
+    main { max-width:690px; grid-template-columns:minmax(0,1fr); grid-template-areas:"project" "graph" "hangar" "river" "rail"; }
+    .mast { position:sticky; top:0; z-index:6; }
+    section, :focus { scroll-margin-top:122px; }
+    #graph { padding:0 0 24px; }
+    #project { padding:34px 0 24px; }
+    .sub { font-size:11px; }
   }
-  @media (max-width:480px) {
-    .wordmark em { display:none; }
-    .span-row { grid-template-columns:110px 1fr; }
-    .span-name { font-size:9.5px; }
-    .span-bar .t { display:none; }
-    .node { width:110px; }
-    .node .dot { width:44px; height:44px; }
-    .node .sub { font-size:9.5px; }
-    .vital-num { font-size:22px; }
-    #graph { height:330px; }
+  @media (max-width:600px) {
+    :root { --gutter:20px; }
+
+    .replay-link { margin-left:auto; font-size:11px; padding:10px 8px; }
+    .replay-link::before { display:none; }
+    .mast #status { order:5; width:100%; padding:5px 0 8px; justify-content:flex-end; }
+    .mast { gap:4px; }
+    #graph { display:flex; flex-direction:column; }
+    #progress { order:-1; padding:2px 0 8px; }
+    .drawing { width:100%; }
+    #activity { font-size:14px; }
+    section, :focus { scroll-margin-top:142px; }
+    #project { padding-top:20px; }
+    body:not(.demo-mode) #project-title { font-size:clamp(32px,9.5vw,54px); }
+    body:not(.demo-mode) #project-title::before {
+      content:""; float:right; width:35%; aspect-ratio:1.22;
+      background:center / contain no-repeat url('/studio.svg');
+    }
+    #project-help { font-size:15px; }
+    #f { margin-top:20px; padding:14px; }
+    #prompt { font-size:16px; min-height:90px; }
+    .composer-tools small { max-width:118px; line-height:1.4; font-size:11px; }
+    .refining small { display:none; }
+    .vitals-row { gap:14px; }
+    .hint-chip { padding:6px 10px; min-height:40px; }
+    .node { width:26%; }
+    .dot { font-size:12px; gap:5px; min-height:40px; }
+    .sub { font-size:10px; }
+    .sub b { font-size:9px; }
+    .node .sub { background:var(--bg); }
+    #steps li::before { display:block; }
+    #jump { gap:6px; }
+    #jump a { font-size:13px; }
+    #hints { display:grid; grid-template-columns:1fr 1fr; }
+    .leave { margin-left:auto; }
+    #demo-controls { margin-top:20px; }
+    #demo-controls button { flex:auto; padding:12px; }
+    #explain { margin-top:14px; }
+    #saved { padding:16px; }
   }
-  @media (prefers-reduced-motion: reduce) {
-    #edges line.flow { animation:none; stroke-dasharray:none; stroke:var(--dim); }
-    .node.active .dot::after { animation:none; opacity:0.5; }
+  @media (max-height:500px) { .mast { position:static; } }
+  @media (max-width:360px) {
+    :root { --gutter:14px; }
+    .replay-link { max-width:140px; text-align:center; padding:6px; }
+    .wordmark { font-size:18px; }
+    .dot { font-size:11px; gap:3px; }
+    .sub { font-size:9px; }
+    .composer-tools small { max-width:86px; }
+
   }
 </style>
 </head>
 <body>
 
-<header>
-  <a class="wordmark" href="/">DEVSWARM <em>// MISSION CONTROL</em></a>
-  <form id="f">
-    <span id="refine-tag" class="mono" hidden></span>
-    <input id="prompt" placeholder="Build me a habit-tracker app" autocomplete="off">
-    <button id="dispatch">Dispatch</button>
-    <button id="cancel-refine" type="button" hidden>Cancel</button>
-  </form>
-  <div id="demo-controls" hidden>
-    <strong>Synthetic replay, no model calls</strong>
-    <button id="replay-success" type="button">Replay success</button>
-    <button id="replay-failure" type="button">Replay failure</button>
-    <a href="/app">Exit demo</a>
-  </div>
-  <div id="plan-panel">
+<header class="mast">
+  <a class="wordmark" href="/">DevSwarm</a>
+  <nav id="jump" aria-label="Workspace">
+    <a href="#project">Studio</a>
+    <a href="#graph">Agents</a>
+    <a href="#hangar" class="live-only">Projects</a>
+    <a href="#river">Trace</a>
+    <a href="#rail">Vitals</a>
+  </nav>
+  <div id="status" role="status">swarm idle</div>
+  <a class="replay-link live-only" href="/app?demo=1">Try synthetic replay (no token)</a>
+  <a class="leave" href="/app">Exit replay</a>
+</header>
+<dialog id="plan-panel" aria-labelledby="plan-title">
     <div class="plan-sheet">
       <div class="plan-head">
         <span id="plan-title" class="mono"></span>
@@ -262,33 +342,113 @@
       </div>
       <div id="plan-body"></div>
     </div>
+  </dialog>
+
+<dialog id="saved" aria-labelledby="saved-heading">
+  <header>
+    <h2 id="saved-heading">Saved project</h2>
+    <button id="saved-close" type="button">Close</button>
+  </header>
+  <p id="saved-status" role="status"></p>
+  <button id="saved-retry" type="button" hidden>Retry</button>
+  <div id="saved-detail" hidden>
+    <dl>
+      <dt>Last updated</dt><dd id="saved-time"></dd>
+      <dt>Latest review</dt><dd id="saved-review"></dd>
+      <dt>Refinements</dt><dd id="saved-count"></dd>
+      <dt>Last change</dt><dd id="saved-change"></dd>
+    </dl>
+    <footer>
+      <a id="saved-preview" target="_blank" rel="noopener">Preview</a>
+      <button id="saved-plan" type="button">Plan</button>
+      <button id="saved-edit" type="button">Refine</button>
+    </footer>
+    <p id="saved-note"></p>
+    <p>Preview runs the app locally. Only open code you trust.</p>
+    <nav aria-label="Saved projects">
+      <span id="saved-position"></span>
+      <a id="saved-newer">Newer</a>
+      <a id="saved-older">Older</a>
+    </nav>
   </div>
-  <div class="header-links">
-    <span id="otlp-warn" class="mono" title="SIGNOZ_OTLP_ENDPOINT is not set, so the swarm's own spans are printing to the server console instead of reaching SigNoz. Set it in .env (e.g. http://localhost:4318) and restart.">not exporting to SigNoz</span>
-    <a id="signoz-link" href="http://localhost:8080" target="_blank">SigNoz &#8599;</a>
-    <div id="status">swarm idle</div>
-  </div>
-</header>
+</dialog>
 
 <main>
-  <section id="graph">
-    <div class="zone-title">Swarm graph</div>
-    <svg id="edges" preserveAspectRatio="none"></svg>
-  </section>
+  <section id="project" tabindex="-1" aria-labelledby="project-title">
+    <div>
+      <div class="eyeline" id="edition">Project studio</div>
+      <h1 class="display" id="project-title">What will you<br><em>build today?</em></h1>
+      <p id="project-help">Describe your app. Follow the build, inspect the plan and refine the result.</p>
+    </div>
+    <form id="f">
+      <span id="refine-tag" class="mono" hidden></span>
+      <label for="prompt" id="prompt-label">Project brief</label>
+      <textarea id="prompt" placeholder="Build a habit tracker with weekly goals and a calendar..." aria-describedby="project-help" required></textarea>
+      <div class="composer-tools">
+        <small>Shift + Enter for a new line</small>
+        <button id="cancel-refine" type="button" hidden>Cancel</button>
+        <button class="launch" id="dispatch">Build app</button>
+      </div>
+    </form>
+    <p class="cost live-only">Live builds require HF_TOKEN on the server and may incur charges.</p>
+    <div id="demo-controls" hidden>
+      <strong>Choose a scenario · No model calls</strong>
+      <button class="launch" id="replay-success" type="button">Replay success</button>
+      <button id="replay-failure" type="button">Replay failure</button>
 
-  <section id="river">
-    <div class="zone-title">Trace river</div>
-    <div class="empty" id="river-empty">no spans yet, try one of these:
+    </div>
+    <div id="outcome">
+      <div role="status" aria-atomic="true">
+        <strong id="result-title"></strong>
+        <p id="result-detail"></p>
+      </div>
+      <div id="actions" hidden>
+        <a id="preview" target="_blank" rel="noopener" aria-label="Open preview in a new tab">Preview</a>
+        <button id="inspect" type="button">Plan</button>
+        <button id="edit" type="button">Refine</button>
+      </div>
+    </div>
+    <div id="starters" class="live-only">
+      <div class="vital-label">Try an idea</div>
       <div id="hints"></div>
     </div>
   </section>
 
-  <section id="hangar">
-    <div class="zone-title">Hangar</div>
+  <section id="graph" tabindex="-1" aria-label="Build agents">
+    <div class="drawing">
+      <svg viewBox="0 0 640 520" aria-hidden="true">
+        <use href="/studio.svg#field"/>
+        <use class="plate critic" href="/studio.svg#critic"/>
+        <use class="plate backend" href="/studio.svg#backend"/>
+        <use class="plate frontend" href="/studio.svg#frontend"/>
+        <use class="plate planner" href="/studio.svg#planner"/>
+      </svg>
+    </div>
+    <p id="explain" role="status">Select an agent to explore its role.</p>
+    <div id="progress">
+      <h2 id="run-label">Shared run activity</h2>
+      <ol id="steps" aria-labelledby="run-label">
+        <li>Plan</li><li>Build</li><li>Review</li><li>Result</li>
+      </ol>
+      <p id="activity">Ready for a build. Activity includes other tabs.</p>
+    </div>
   </section>
 
-  <section id="rail">
-    <div class="zone-title">Vitals</div>
+  <section id="river" tabindex="-1">
+    <h2 class="zone-title">Trace river</h2>
+    <div class="empty" id="river-empty">Model calls will appear here as the run progresses.</div>
+  </section>
+
+  <section id="hangar" tabindex="-1" aria-labelledby="hangar-title">
+    <div class="hangar-heading">
+      <h2 class="zone-title" id="hangar-title">Saved projects</h2>
+      <p id="hangar-status" role="status"></p>
+      <button id="hangar-retry" type="button" hidden>Retry history</button>
+    </div>
+  </section>
+
+  <section id="rail" tabindex="-1">
+    <h2 class="zone-title">Run vitals</h2>
     <div class="vitals-row">
       <div>
         <div class="vital-num mono" id="tokens">0</div>
@@ -304,7 +464,11 @@
       </div>
     </div>
     <div class="roles" id="roles"></div>
-    <div>
+    <div class="header-links">
+      <span id="otlp-warn" class="mono" title="SIGNOZ_OTLP_ENDPOINT is not set, so the swarm's own spans are printing to the server console instead of reaching SigNoz. Set it in .env (e.g. http://localhost:4318) and restart.">not exporting to SigNoz</span>
+      <a id="signoz-link" href="http://localhost:8080" target="_blank">SigNoz &#8599;</a>
+    </div>
+    <div class="live-only">
       <div class="vital-label" style="margin-bottom:8px">Swarm doctor</div>
       <button id="doctor-btn">Run diagnosis</button>
       <div id="doctor-card"></div>
@@ -316,49 +480,67 @@
   </section>
 </main>
 
-<script type="module">
-import { animate, stagger } from '/vendor/anime.esm.min.js';
-if (!matchMedia('(prefers-reduced-motion: reduce)').matches) window.fx = { animate, stagger };
-</script>
 <script>
 const demoMode = new URLSearchParams(window.location.search).get('demo') === '1';
+function updateNavigation() {
+  const links = document.querySelectorAll('#jump a');
+  const target = Array.from(links).find(link => link.hash === location.hash) || links[0];
+  for (const link of links) {
+    if (link === target) link.setAttribute('aria-current', 'location');
+    else link.removeAttribute('aria-current');
+  }
+}
+window.addEventListener('hashchange', updateNavigation);
+updateNavigation();
+
 const ROLES = ['planner','frontend','backend','critic'];
 const CHIP_ROLES = ['planner','frontend','backend','critic','doctor'];
-const POS = { planner:[50,16], frontend:[24,54], backend:[76,54], critic:[50,86] };
-const EDGES = [['planner','frontend'],['planner','backend'],['frontend','critic'],['backend','critic']];
-const graph = document.getElementById('graph');
-const svg = document.getElementById('edges');
-const nodes = {}, edgeEls = {}, roleTokens = {}, roleModels = {}, roleMs = {};
+const graph = document.querySelector('.drawing');
+const nodes = {}, roleTokens = {}, roleModels = {}, roleMs = {};
 // Tokens already accumulate across a role's calls; time now does too, so a role
 // that ran twice reads as its total rather than as its last call.
-const dur = (ms) => (ms < 60000 ? `${Math.round(ms / 1000)}s` : `${Math.floor(ms / 60000)}m ${String(Math.round(ms % 60000 / 1000)).padStart(2, '0')}s`);
+const dur = (ms) => ms < 1000 ? ms + 'ms' : (ms < 60000 ? `${Math.round(ms / 1000)}s` : `${Math.floor(ms / 60000)}m ${String(Math.round(ms % 60000 / 1000)).padStart(2, '0')}s`);
 let totalTokens = 0, genStart = 0, timers = {}, elapsedTimer = null, generationLive = false;
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
 const short = (model) => esc(String(model || '').split('/').pop());
 
-for (const [a,b] of EDGES) {
-  const l = document.createElementNS('http://www.w3.org/2000/svg','line');
-  l.setAttribute('x1',POS[a][0]+'%'); l.setAttribute('y1',POS[a][1]+'%');
-  l.setAttribute('x2',POS[b][0]+'%'); l.setAttribute('y2',POS[b][1]+'%');
-  svg.appendChild(l); edgeEls[a+'>'+b] = l;
-}
+const descriptions = {
+  planner:'Planner defines pages, data and the API contract.',
+  frontend:'Frontend turns the plan into a browser interface.',
+  backend:'Backend builds the API in parallel with the interface.',
+  critic:'Critic checks the result and flags issues for repair.'
+};
 for (const r of ROLES) {
   const n = document.createElement('div');
-  n.className = 'node'; n.style.setProperty('--c', `var(--${r})`);
-  n.style.left = POS[r][0]+'%'; n.style.top = POS[r][1]+'%';
-  n.innerHTML = `<div class="dot">${r.slice(0,4)}</div><div class="sub" id="sub-${r}"></div>`;
-  graph.appendChild(n); nodes[r] = n;
+  n.className = 'node ' + r;
+  n.style.setProperty('--c', 'var(--' + r + ')');
+  n.innerHTML = `<button type="button" class="dot" aria-pressed="false">${r}</button><div class="sub" id="sub-${r}"></div>`;
+  n.querySelector('button').onclick = event => {
+    const select = event.currentTarget.getAttribute('aria-pressed') !== 'true';
+    graph.querySelectorAll('button').forEach(button => button.setAttribute('aria-pressed', 'false'));
+    event.currentTarget.setAttribute('aria-pressed', String(select));
+    document.getElementById('explain').textContent = select ? descriptions[r] : 'Select an agent to explore its role.';
+  };
+  graph.querySelector('.plate.' + r).onclick = () => n.querySelector('button').click();
+  graph.appendChild(n);
+  nodes[r] = n;
 }
 
-const HINTS = ['a plant watering tracker', 'a book club voting app', 'a landing page for a coffee roastery', 'a workout log with PRs'];
+const HINTS = [
+  ['Plant care', 'a plant watering tracker with reminders and a weekly care schedule'],
+  ['Book club', 'a book club voting app with nominations and a reading calendar'],
+  ['Coffee shop', 'a landing page for a coffee roastery with a seasonal menu'],
+  ['Workout log', 'a workout log with personal records and a progress chart']
+];
 const hintBox = document.getElementById('hints');
-for (const h of HINTS) {
+for (const [label, h] of HINTS) {
   const b = document.createElement('button');
-  b.className = 'hint-chip'; b.type = 'button'; b.textContent = h;
+  b.className = 'hint-chip'; b.type = 'button'; b.textContent = label;
   b.addEventListener('click', () => {
-    if (demoMode) return;
-    document.getElementById('prompt').value = 'Build me ' + h;
+    if (demoMode || pending) return;
+    promptBox.setCustomValidity('');
+    promptBox.value = 'Build me ' + h;
     document.getElementById('prompt').focus();
   });
   hintBox.appendChild(b);
@@ -384,13 +566,13 @@ function feed(color, html) {
   d.className = 'feed-item'; if (color) d.style.setProperty('--c', `var(--${color})`);
   d.innerHTML = html;
   f.prepend(d);
-  window.fx?.animate(d, { opacity: [0, 1], translateX: [10, 0], duration: 350, ease: 'outCubic' });
   while (f.children.length > 12) f.lastChild.remove();
 }
 
 function setStatus(t, live) {
   const s = document.getElementById('status');
   s.textContent = t; s.classList.toggle('live', !!live);
+  s.toggleAttribute('data-error', t === 'error');
 }
 
 // Everything a tab needs to start narrating a run it did not dispatch itself.
@@ -402,7 +584,7 @@ function armRun() {
   for (const r of ROLES) { roleTokens[r] = 0; roleMs[r] = 0; }
   // Bars are positioned relative to genStart, so the last run's rows have to go
   // with it or they lay out off the left edge.
-  document.getElementById('river').innerHTML = '<div class="zone-title">Trace river</div>';
+  document.getElementById('river').innerHTML = '<h2 class="zone-title">Trace river</h2>';
   riverBars.length = 0;
 }
 
@@ -414,7 +596,7 @@ function tickElapsed() {
 function activate(role, model) {
   if (!nodes[role]) return;
   nodes[role].classList.add('active');
-  for (const k in edgeEls) if (k.includes(role)) edgeEls[k].classList.add('flow');
+  clearInterval(timers[role]);
   const started = Date.now();
   timers[role] = setInterval(() => {
     document.getElementById('sub-'+role).innerHTML =
@@ -424,7 +606,6 @@ function activate(role, model) {
 function deactivate(role) {
   if (!nodes[role]) return;
   nodes[role].classList.remove('active');
-  for (const k in edgeEls) if (k.includes(role)) edgeEls[k].classList.remove('flow');
   clearInterval(timers[role]);
 }
 
@@ -446,16 +627,17 @@ function spanStart(role, model, traceId) {
     ? `<a class="span-name mono" href="${SIGNOZ_URL}/trace/${esc(traceId)}" target="_blank" title="Open this trace in SigNoz">llm.${esc(role)} · ${short(model)} &#8599;</a>`
     : `<div class="span-name mono">llm.${esc(role)} · ${short(model)}</div>`;
   row.innerHTML = `${name}
-    <div class="span-track"><div class="span-bar" style="--c:var(--${esc(role)})"><span class="t mono"></span></div></div>`;
+    <span class="t mono"></span>
+    <div class="span-track"><div class="span-bar" style="--c:var(--${esc(role)})"></div></div>`;
   river.appendChild(row); river.scrollTop = river.scrollHeight;
-  const entry = { bar: row.querySelector('.span-bar'), t0: Date.now(), t1: null };
+  const entry = { bar: row.querySelector('.span-bar'), label: row.querySelector('.t'), t0: Date.now(), t1: null };
   bars[role] = entry;
   riverBars.push(entry);
   paintRiver();
   if (!riverRaf) riverRaf = requestAnimationFrame(layoutRiver);
 }
 
-// Every bar is re-laid out on every frame, finished ones included. Laying a bar
+// Every bar is re-laid out together, finished ones included. Laying a bar
 // out once and freezing it bakes in the elapsed time at the moment it ended, so
 // a span that finished early keeps a width measured against a shorter run and
 // grows visually wrong as the generation continues.
@@ -464,14 +646,15 @@ function paintRiver() {
   // Falling back to the first bar's start keeps the timeline sane for a tab
   // that never saw a run begin, where genStart is still 0.
   const origin = genStart || (riverBars.length ? riverBars[0].t0 : now);
-  const total = Math.max(now - origin, 1);
+  // Keep completed traces stable when the tab becomes visible again.
+  const total = riverBars.reduce((max, s) => Math.max(max, (s.t1 ?? now) - origin), 1);
   let anyLive = false;
   for (const s of riverBars) {
     const end = s.t1 ?? now;
     s.bar.style.left = ((s.t0 - origin) / total * 100) + '%';
     s.bar.style.width = ((end - s.t0) / total * 100) + '%';
     if (s.t1 === null) {
-      s.bar.querySelector('.t').textContent = ((now - s.t0) / 1000).toFixed(1) + 's';
+      s.label.textContent = ((now - s.t0) / 1000).toFixed(1) + 's';
       anyLive = true;
     }
   }
@@ -482,9 +665,16 @@ function paintRiver() {
 // tab. Painting on every span event as well means a backgrounded Mission
 // Control still holds correct geometry, and coming back to the tab repaints
 // immediately instead of showing bars that were never laid out at all.
-function layoutRiver() {
+let lastPaint = 0;
+function layoutRiver(time) {
+  // The live label only changes every tenth of a second.
+  if (time - lastPaint < 50) {
+    riverRaf = requestAnimationFrame(layoutRiver);
+    return;
+  }
+  lastPaint = time;
   const anyLive = paintRiver();
-  riverRaf = (anyLive || generationLive) ? requestAnimationFrame(layoutRiver) : 0;
+  riverRaf = anyLive ? requestAnimationFrame(layoutRiver) : 0;
 }
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState !== 'visible') return;
@@ -495,7 +685,7 @@ document.addEventListener('visibilitychange', () => {
 function spanEnd(role, ms, tokens) {
   if (bars[role]) {
     bars[role].t1 = Date.now();
-    bars[role].bar.querySelector('.t').textContent = (ms/1000).toFixed(1)+'s · '+tokens.toLocaleString()+' tok';
+    bars[role].label.textContent = (ms/1000).toFixed(1)+'s · '+tokens.toLocaleString()+' tok';
     paintRiver();
   }
 }
@@ -506,22 +696,33 @@ function relabelSpan(role, model) {
 }
 
 // Hangar: every app the swarm has built, newest first.
+const hangar = document.getElementById('hangar');
+const hangarStatus = document.getElementById('hangar-status');
+const hangarRetry = document.getElementById('hangar-retry');
+let hangarRequest = 0;
+
 async function loadHangar() {
   if (demoMode) return;
+  const request = ++hangarRequest;
+  const previousCards = hangar.querySelectorAll('.app-card');
+  hangarStatus.textContent = previousCards.length
+    ? 'Refreshing generation history...' : 'Loading generation history...';
+  hangarRetry.setAttribute('aria-disabled', 'true');
+  let cards;
   try {
-    const { apps } = await (await fetch('/api/generations')).json();
-    const hangar = document.getElementById('hangar');
-    hangar.querySelectorAll('.app-card, .empty').forEach((el) => el.remove());
-    if (!apps.length) {
-      hangar.insertAdjacentHTML('beforeend', '<div class="empty">nothing built yet</div>');
-      return;
-    }
-    for (const a of apps) {
+    const response = await fetch('/api/generations');
+    if (!response.ok) throw new Error('Generation history request failed');
+    const { apps } = await response.json();
+    if (!Array.isArray(apps)) throw new Error('Invalid generation history');
+    if (request !== hangarRequest) return;
+    cards = apps.map((a) => {
       const v = a.verdict ?? 'none';
       const card = document.createElement('div');
       card.className = 'app-card';
       card.innerHTML = `
-        <div class="app-name mono" title="${esc(a.id)}">${esc(a.id)}</div>
+        ${validSavedId(a.id)
+          ? `<a class="app-name mono" href="#saved/${a.id}" title="Open project ${a.id}">${a.id}</a>`
+          : `<div class="app-name mono">${esc(a.id)}</div>`}
         <div class="meta">
           <span class="verdict ${esc(v)}">${esc(a.verdict ?? 'no review')}</span>
           ${a.catches != null ? `<span>${a.catches} catches · ${a.regenerations} regen</span>` : ''}
@@ -542,25 +743,43 @@ async function loadHangar() {
         ev.preventDefault();
         showPlan(a.id);
       });
-      hangar.appendChild(card);
-    }
-    window.fx?.animate('#hangar .app-card', {
-      opacity: [0, 1], translateY: [10, 0], delay: window.fx.stagger(50), duration: 400, ease: 'outCubic'
+      return card;
     });
-  } catch { /* hangar is decorative when the API is down */ }
+  } catch {
+    if (request !== hangarRequest) return;
+    hangarStatus.textContent = previousCards.length
+      ? 'Could not refresh history. Showing previous apps.' : 'Could not load generation history.';
+    hangarRetry.removeAttribute('aria-disabled');
+    hangarRetry.hidden = false;
+    return;
+  }
+
+  previousCards.forEach((card) => card.remove());
+  cards.forEach((card) => hangar.appendChild(card));
+  hangarStatus.textContent = cards.length ? '' : 'Your first build will appear here. Reopen it to inspect the plan or request a change.';
+  if (document.activeElement === hangarRetry) hangar.focus();
+  hangarRetry.hidden = true;
 }
+
+hangarRetry.addEventListener('click', () => {
+  if (hangarRetry.getAttribute('aria-disabled') !== 'true') return loadHangar();
+});
 loadHangar();
 
 // The locked contract, rendered. The per-field rules strings are the reason two
 // models agree, so they are the part worth reading, not the JSON around them.
+let planRequest = 0;
+
 async function showPlan(id) {
+  const request = ++planRequest;
   const panel = document.getElementById('plan-panel');
   const body = document.getElementById('plan-body');
   document.getElementById('plan-title').textContent = id;
   body.innerHTML = '<div class="empty">loading the contract...</div>';
-  panel.classList.add('on');
+  panel.showModal();
   try {
     const p = await (await fetch(`/api/generations/${encodeURIComponent(id)}/plan`)).json();
+    if (request !== planRequest) return;
     if (p.error) throw new Error(p.error);
     const entities = (p.entities || []).map((e) => `
       <h4>${esc(e.name)}</h4>
@@ -570,8 +789,11 @@ async function showPlan(id) {
           <td class="mono">${esc(f.name)}</td><td class="mono dim">${esc(f.type)}</td><td>${esc(f.rules || '')}</td>
         </tr>`).join('')}
       </table>`).join('');
-    const api = (p.api || []).map((r) => `<li class="mono">
-      <b>${esc(r.method || '')}</b> ${esc(r.path || '')}${r.purpose ? ` <span class="dim">${esc(r.purpose)}</span>` : ''}</li>`).join('');
+    const api = (p.api || []).map((r) => {
+      const description = r.description || r.purpose;
+      return `<li class="mono">
+      <b>${esc(r.method || '')}</b> ${esc(r.path || '')}${description ? ` <span class="dim">${esc(description)}</span>` : ''}</li>`;
+    }).join('');
     const chips = (list) => (list || []).map((x) => `<span class="plan-chip">${esc(typeof x === 'string' ? x : x.name || '')}</span>`).join('');
     body.innerHTML = `
       <p class="plan-summary">${esc(p.summary || '')}</p>
@@ -580,21 +802,30 @@ async function showPlan(id) {
       ${api ? `<h4>API contract</h4><ul class="plan-api">${api}</ul>` : ''}
       ${entities}`;
   } catch (err) {
+    if (request !== planRequest) return;
     body.innerHTML = `<div class="empty">${esc(String(err.message || err))}</div>`;
   }
 }
+// Closing the dialog (button, backdrop or Escape) invalidates any plan
+// request still in flight, so it cannot repaint a newer selection.
+document.getElementById('plan-panel').addEventListener('close', () => { planRequest++; });
 document.addEventListener('click', (ev) => {
-  if (ev.target.id === 'plan-panel' || ev.target.id === 'plan-close') document.getElementById('plan-panel').classList.remove('on');
-});
-document.addEventListener('keydown', (ev) => {
-  if (ev.key === 'Escape') document.getElementById('plan-panel').classList.remove('on');
+  if (ev.target.id === 'plan-panel' || ev.target.id === 'plan-close') document.getElementById('plan-panel').close();
 });
 
 // The one input serves both modes: a new build, or a scoped edit to an app the
 // swarm already shipped.
 let refineTarget = null;
+const projectHelp = document.getElementById('project-help').textContent;
 function enterRefineMode(id) {
+  if (pending) {
+    promptBox.focus();
+    return;
+  }
   refineTarget = id;
+  document.getElementById('project-title').innerHTML = 'Refine <em>your app.</em>';
+  document.getElementById('project-help').textContent = 'Describe the change. The swarm will check which parts need an update and review the result.';
+  document.getElementById('prompt-label').textContent = 'What should change?';
   const form = document.getElementById('f');
   const tag = document.getElementById('refine-tag');
   form.classList.add('refining');
@@ -603,6 +834,7 @@ function enterRefineMode(id) {
   document.getElementById('cancel-refine').hidden = false;
   document.getElementById('dispatch').textContent = 'Refine';
   const input = document.getElementById('prompt');
+  input.setCustomValidity('');
   input.placeholder = 'Make the hero darker and add a status filter';
   input.value = '';
   input.focus();
@@ -613,10 +845,18 @@ function exitRefineMode() {
   form.classList.remove('refining');
   document.getElementById('refine-tag').hidden = true;
   document.getElementById('cancel-refine').hidden = true;
-  document.getElementById('dispatch').textContent = 'Dispatch';
-  document.getElementById('prompt').placeholder = 'Build me a habit-tracker app';
+  document.getElementById('project-title').innerHTML = 'What will you<br><em>build today?</em>';
+  document.getElementById('project-help').textContent = projectHelp;
+  document.getElementById('prompt-label').textContent = 'Project brief';
+  document.getElementById('dispatch').textContent = 'Build app';
+  promptBox.setCustomValidity('');
+  promptBox.placeholder = 'Build a habit tracker with weekly goals and a calendar...';
 }
-document.getElementById('cancel-refine').addEventListener('click', exitRefineMode);
+document.getElementById('cancel-refine').addEventListener('click', () => {
+  exitRefineMode();
+  document.getElementById('prompt').value = '';
+  document.getElementById('prompt').focus();
+});
 
 if (!demoMode) {
   const es = new EventSource('/api/events');
@@ -638,7 +878,51 @@ document.getElementById('doctor-btn').addEventListener('click', async () => {
   btn.disabled = false; btn.textContent = 'Run diagnosis';
 });
 
+// The event bus is process-wide. Only a local POST response can attach
+// project actions to this tab's request.
+function runStep(event) {
+  if (event.type === 'done' || event.type === 'refined') {
+    return [3, 'Review verdict: ' + event.verdict + (demoMode ? '. Synthetic replay only. No app created.' : '. Check the Hangar for saved apps.')];
+  }
+  if (event.type === 'generation_error') return [-1, demoMode ? String(event.reason || 'Replay failed.').slice(0, 180) : 'Run failed. See the feed for details.'];
+  if (event.type !== 'stage') return;
+  switch (event.stage) {
+    case 'planning': return [0, 'Planning the app and its API.'];
+    case 'planned': return [0, 'Plan ready for ' + event.plan.name + '.'];
+    case 'scoping': return [0, 'Checking which parts need changes.'];
+    case 'scoped': return [0, 'Updating ' + (event.targets || []).join(' and ') + '.'];
+    case 'codegen': return [1, 'Building the interface and server.'];
+    case 'refining': return [1, 'Applying the requested changes.'];
+    case 'regenerating': return [1, 'Repairing issues found in review.'];
+    case 'review': return [2, 'Reviewing the code, round ' + (event.attempt || 1) + '.'];
+    case 'dashboard_provisioned': return [2, 'Dashboard ready. Finishing the build.'];
+  }
+}
+
+function showStep(index, message) {
+  document.querySelectorAll('#steps li').forEach((step, i) => {
+    step.classList.toggle('passed', i < index);
+    if (i === index) step.setAttribute('aria-current', 'step');
+    else step.removeAttribute('aria-current');
+  });
+  document.getElementById('activity').textContent = message;
+}
+
+function finishRun() {
+  generationLive = false;
+  clearInterval(elapsedTimer);
+  ROLES.forEach(deactivate);
+  for (const bar of riverBars) {
+    if (bar.t1 === null) {
+      bar.t1 = Date.now();
+      bar.label.textContent = 'interrupted';
+    }
+  }
+}
+
 function handleEvent(e) {
+  const step = runStep(e);
+  if (step) showStep(...step);
   // A tab opened after a run started never saw its 'planning' stage, so the
   // first span it receives arms it instead. Without this the vitals sit at
   // zero and every bar lays out against a genStart of 0.
@@ -650,7 +934,6 @@ function handleEvent(e) {
     if (nodes[e.role] && generationLive) {
       totalTokens += e.in + e.out;
       document.getElementById('tokens').textContent = totalTokens.toLocaleString();
-      window.fx?.animate('#tokens', { scale: [1.08, 1], duration: 320, ease: 'outQuad' });
     }
     deactivate(e.role); spanEnd(e.role, e.ms, e.in + e.out);
     const sub = document.getElementById('sub-'+e.role);
@@ -670,7 +953,7 @@ function handleEvent(e) {
   if (e.type === 'stage') {
     // A run dispatched from anywhere (another tab, curl, the API) still arms
     // this tab's vitals; the planning stage is the start-of-run signal.
-    if (e.stage === 'planning' && !generationLive) armRun();
+    if (['planning', 'scoping'].includes(e.stage) && !generationLive) armRun();
     setStatus(e.stage + (e.attempt ? ' '+e.attempt : ''), true);
     if (e.stage === 'regenerating') ROLES.forEach(r => nodes[r].classList.remove('flagged'));
     if (e.stage === 'planned') feed('planner', `<b>plan locked</b> ${esc(e.plan.name)}: ${e.plan.api.length} endpoints`);
@@ -680,9 +963,8 @@ function handleEvent(e) {
   }
   if (e.type === 'refined') {
     setStatus('swarm idle');
-    generationLive = false; clearInterval(elapsedTimer);
-    document.getElementById('dispatch').disabled = demoMode;
-    ROLES.forEach(r => { deactivate(r); nodes[r].classList.remove('flagged'); });
+    finishRun();
+    ROLES.forEach(r => nodes[r].classList.remove('flagged'));
     feed('doctor', `<b>${esc(e.verdict)}</b> · refinement ${e.refinement} · ${esc((e.targets || []).join(' + '))} · <a href="${esc(e.preview)}" target="_blank">open ${esc(e.name)}</a>`);
     loadHangar();
   }
@@ -696,32 +978,37 @@ function handleEvent(e) {
     feed('doctor', `<b>doctor</b> ${esc(String(e.summary || '').slice(0,90))}`);
   }
   if (e.type === 'done') {
-    setStatus('swarm idle');
-    generationLive = false; clearInterval(elapsedTimer);
-    document.getElementById('dispatch').disabled = demoMode;
-    ROLES.forEach(r => { deactivate(r); nodes[r].classList.remove('flagged'); });
+    setStatus(demoMode ? 'replay complete' : 'swarm idle');
+    finishRun();
+    ROLES.forEach(r => nodes[r].classList.remove('flagged'));
     const finish = demoMode ? `synthetic ${esc(e.name)}, no app created` : `<a href="${esc(e.preview)}" target="_blank">open ${esc(e.name)}</a>`;
     feed('doctor', `<b>${esc(e.verdict)}</b> · ${e.regenerations} regens · ${e.catches} catches · ${finish}`);
     loadHangar();
   }
+  if (e.type === 'llm_error' && e.role === 'doctor') {
+    feed('critic', '<b>doctor failed</b> ' + esc(String(e.reason || '').slice(0, 110)));
+    return;
+  }
   if (e.type === 'generation_error' || e.type === 'llm_error') {
     setStatus('error');
-    generationLive = false; clearInterval(elapsedTimer);
-    document.getElementById('dispatch').disabled = demoMode;
-    ROLES.forEach(deactivate);
+    finishRun();
+    if (e.type === 'llm_error') showStep(-1, 'A model call failed. Check the feed for details.');
     feed('critic', `<b>error</b> ${esc(String(e.reason || '').slice(0,110))}`);
   }
 }
 
 if (demoMode) {
   document.body.classList.add('demo-mode');
+  document.getElementById('edition').textContent = 'Synthetic replay';
+  document.getElementById('project-title').innerHTML = 'Watch a build<br><em>take shape.</em>';
+  document.getElementById('project-help').textContent = 'Follow a sample book club app through a repair or a provider failure. No token needed. No app is saved.';
+  document.getElementById('run-label').textContent = 'Synthetic activity';
+  showStep(-1, 'Ready to replay the sample build.');
   document.getElementById('demo-controls').hidden = false;
   document.getElementById('dispatch').disabled = true;
   document.getElementById('doctor-btn').disabled = true;
   document.getElementById('doctor-btn').textContent = 'Unavailable in synthetic replay';
-  document.getElementById('hangar').insertAdjacentHTML('beforeend', '<div class="empty">Synthetic replay does not create or load apps.</div>');
   document.getElementById('river-empty').textContent = 'Choose Replay success or Replay failure to explore the trace river.';
-  document.getElementById('status').setAttribute('aria-live', 'polite');
   setStatus('demo ready');
   const buttons = ['replay-success', 'replay-failure'].map(id => document.getElementById(id));
   let replaying = false;
@@ -751,13 +1038,6 @@ if (demoMode) {
     } catch (error) {
       handleEvent({ type: 'generation_error', reason: 'Synthetic replay unavailable: ' + String(error.message || error) });
     } finally {
-      // Stop incomplete synthetic bars without inventing token usage.
-      for (const bar of riverBars) {
-        if (bar.t1 === null) {
-          bar.t1 = Date.now();
-          bar.bar.querySelector('.t').textContent = 'interrupted';
-        }
-      }
       paintRiver();
       buttons.forEach(button => { button.disabled = false; });
       if (document.activeElement === document.body) trigger.focus();
@@ -768,41 +1048,185 @@ if (demoMode) {
   buttons[1].addEventListener('click', () => replay('failure', buttons[1]));
 }
 
-document.getElementById('f').addEventListener('submit', (ev) => {
-  ev.preventDefault();
-  if (demoMode) return;
-  const prompt = document.getElementById('prompt').value.trim();
-  if (!prompt) return;
-  genStart = Date.now(); totalTokens = 0; generationLive = true;
-  clearInterval(elapsedTimer); elapsedTimer = setInterval(tickElapsed, 1000); tickElapsed();
-  for (const r of ROLES) { roleTokens[r] = 0; roleMs[r] = 0; document.getElementById('sub-'+r).innerHTML=''; }
-  document.getElementById('tokens').textContent = '0';
-  document.getElementById('catches').textContent = '0';
-  document.getElementById('river').innerHTML = '<div class="zone-title">Trace river</div>';
-  riverBars.length = 0;
-  document.getElementById('dispatch').disabled = true;
-  if (refineTarget) {
-    setStatus('scoping refinement', true);
-    const id = refineTarget;
-    feed('planner', `<b>refining</b> ${esc(id)}: ${esc(prompt.slice(0, 70))}`);
-    fetch('/api/refine', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ id, instruction: prompt }) })
-      .then((r) => r.json())
-      .then((r) => {
-        if (r.error) throw new Error(r.error);
-        exitRefineMode();
-        document.getElementById('prompt').value = '';
-      })
-      .catch((err) => {
-        setStatus('error');
-        document.getElementById('dispatch').disabled = demoMode;
-        feed('critic', `<b>refine failed</b> ${esc(String(err.message || err).slice(0, 110))}`);
-      });
+let pending = false;
+const promptBox = document.getElementById('prompt');
+const submit = document.getElementById('dispatch');
+const cancel = document.getElementById('cancel-refine');
+const actions = document.getElementById('actions');
+
+function outcome(state, title, detail) {
+  const box = document.getElementById('outcome');
+  box.dataset.state = state;
+  document.getElementById('result-title').textContent = title;
+  document.getElementById('result-detail').textContent = detail;
+  actions.hidden = true;
+}
+
+async function requestProject(id, prompt) {
+  const response = await fetch(id ? '/api/refine' : '/api/generate', {
+    method:'POST', headers:{'Content-Type':'application/json'},
+    body:JSON.stringify(id ? { id, instruction:prompt } : { prompt })
+  });
+  const result = await response.json().catch(() => null);
+  if (!response.ok || result?.error) throw new Error(result?.error || 'Request failed (HTTP ' + response.status + ').');
+  if (typeof result?.id !== 'string' || !/^[a-z0-9-]{1,60}$/i.test(result.id) ||
+      result.preview !== '/preview/' + result.id + '/' || (id && result.id !== id)) {
+    throw new Error('Unexpected response. Check the Hangar before trying again.');
+  }
+  return result;
+}
+
+promptBox.addEventListener('input', () => promptBox.setCustomValidity(''));
+promptBox.addEventListener('keydown', (event) => {
+  if (event.key === 'Enter' && !event.shiftKey && !event.isComposing) {
+    event.preventDefault();
+    promptBox.form.requestSubmit();
+  }
+});
+document.getElementById('f').addEventListener('submit', async (event) => {
+  event.preventDefault();
+  if (demoMode || pending) return;
+  const prompt = promptBox.value.trim();
+  if (!prompt) {
+    promptBox.setCustomValidity('Enter a project description or change.');
+    promptBox.reportValidity();
     return;
   }
-  setStatus('dispatching', true);
-  fetch('/api/generate', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ prompt }) })
-    .catch(() => setStatus('error'));
+  const id = refineTarget;
+  pending = true;
+  promptBox.readOnly = true;
+  submit.disabled = cancel.disabled = true;
+  promptBox.form.setAttribute('aria-busy', 'true');
+  armRun();
+  for (const role of ROLES) document.getElementById('sub-' + role).textContent = '';
+  setStatus(id ? 'scoping refinement' : 'dispatching', true);
+  showStep(-1, 'Waiting for the first run event.');
+  if (id) feed('planner', `<b>refining</b> ${esc(id)}: ${esc(prompt.slice(0, 70))}`);
+  outcome('pending', id ? 'Refining ' + id : 'Building your app', prompt);
+  try {
+    const result = await requestProject(id, prompt);
+    if (generationLive) {
+      finishRun();
+      setStatus('swarm idle');
+      showStep(...runStep({ type:id ? 'refined' : 'done', verdict:result.verdict }));
+      loadHangar();
+    }
+    if (id) {
+      exitRefineMode();
+      promptBox.value = '';
+    }
+    const name = result.plan?.name || result.name || result.id;
+    outcome('saved', name + ' · review ' + result.verdict, 'Preview runs the saved app locally. Only open code you trust.');
+    document.getElementById('preview').href = result.preview;
+    const appId = result.id;
+    document.getElementById('inspect').onclick = () => showPlan(appId);
+    document.getElementById('edit').onclick = () => enterRefineMode(appId);
+    actions.hidden = false;
+  } catch (error) {
+    if (generationLive) {
+      finishRun();
+      setStatus('error');
+      showStep(-1, 'Request interrupted. Check the Hangar before retrying.');
+    }
+    outcome('error', 'Request failed', String(error.message || error).slice(0, 180));
+  } finally {
+    pending = false;
+    promptBox.readOnly = false;
+    submit.disabled = cancel.disabled = false;
+    promptBox.form.removeAttribute('aria-busy');
+    if (document.activeElement === document.body) promptBox.focus();
+  }
 });
+// A fragment selects metadata only. Loading or sharing a link never starts an app.
+function validSavedId(id) {
+  return typeof id === 'string' && /^[a-z0-9-]{1,60}$/i.test(id);
+}
+
+if (!demoMode) {
+  const saved = key => document.getElementById('saved' + (key ? '-' + key : ''));
+  const dialog = saved();
+  let request = 0;
+
+  function closeSaved() {
+    if (location.hash.startsWith('#saved/')) {
+      history.replaceState(history.state, '', location.pathname + location.search);
+    }
+    request++;
+    dialog.close();
+  }
+  saved('close').onclick = closeSaved;
+  dialog.oncancel = closeSaved;
+
+  function neighbor(key, app) {
+    const link = saved(key);
+    link.hidden = !app;
+    if (app) link.href = '#saved/' + app.id;
+    else link.removeAttribute('href');
+  }
+
+  async function openSaved() {
+    const current = ++request;
+    if (!location.hash.startsWith('#saved/')) {
+      if (dialog.open) {
+        document.getElementById('plan-panel').close();
+        dialog.close();
+      }
+      return;
+    }
+    const id = location.hash.slice(7);
+    if (dialog.open) document.getElementById('plan-panel').close();
+    saved('detail').hidden = saved('retry').hidden = true;
+    saved('status').textContent = 'Loading saved project...';
+    if (!dialog.open) dialog.showModal();
+    saved('close').focus();
+    if (!validSavedId(id)) {
+      saved('status').textContent = 'Invalid project link.';
+      return;
+    }
+    try {
+      const response = await fetch('/api/generations');
+      if (!response.ok) throw new Error();
+      const { apps } = await response.json();
+      if (current !== request) return;
+      const list = apps.filter(app => validSavedId(app.id));
+      const index = list.findIndex(app => app.id === id);
+      const app = list[index];
+      if (!app) {
+        saved('status').textContent = 'Project not found on this server.';
+        saved('retry').hidden = false;
+        return;
+      }
+      saved('status').textContent = id;
+      saved('time').textContent = Number.isFinite(app.at) ? new Date(app.at).toLocaleString() : 'Unknown';
+      saved('review').textContent = app.verdict || 'No review';
+      saved('count').textContent = app.refinements ?? 'Unknown';
+      saved('change').textContent = app.last_change || 'No change summary saved';
+      saved('preview').href = '/preview/' + id + '/';
+      saved('plan').hidden = !app.refinable;
+      saved('plan').onclick = () => showPlan(id);
+      const busy = pending || refineTarget || promptBox.value.trim();
+      saved('edit').hidden = !app.refinable || !!busy;
+      saved('note').textContent = !app.refinable ? 'No saved plan. Refinement unavailable.' :
+        busy ? 'Finish or clear the current prompt before refining this project.' : '';
+      saved('edit').onclick = () => {
+        closeSaved();
+        enterRefineMode(id);
+      };
+      saved('position').textContent = (index + 1) + ' of ' + list.length;
+      neighbor('newer', list[index - 1]);
+      neighbor('older', list[index + 1]);
+      saved('detail').hidden = false;
+    } catch {
+      if (current !== request) return;
+      saved('status').textContent = 'Could not load this project.';
+      saved('retry').hidden = false;
+    }
+  }
+
+  saved('retry').onclick = openSaved;
+  window.addEventListener('hashchange', openSaved);
+  openSaved();
+}
 </script>
 </body>
 </html>

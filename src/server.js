@@ -51,6 +51,8 @@ app.post('/api/refine', async (req, res) => {
   }
 });
 
+app.get('/api/health', (_req, res) => res.json({ status: 'ok' }));
+
 app.get('/api/models', (_req, res) => res.json({ roles: ROLES, promoted }));
 
 app.get('/api/config', (_req, res) => res.json({
@@ -69,7 +71,7 @@ app.get('/api/generations', async (_req, res) => {
     // generated/ is gitignored, so a fresh clone has none until the first build.
     const entries = await readdir(path.resolve('generated'), { withFileTypes: true })
       .catch((err) => { if (err.code === 'ENOENT') return []; throw err; });
-    const apps = await Promise.all(entries.filter((d) => d.isDirectory()).map(async (d) => {
+    const results = await Promise.allSettled(entries.filter((d) => d.isDirectory()).map(async (d) => {
       const dir = path.resolve('generated', d.name);
       // Ordered by when the swarm last wrote to the app, not by the directory
       // mtime: opening a folder in Finder drops a .DS_Store in it and would
@@ -79,7 +81,7 @@ app.get('/api/generations', async (_req, res) => {
         .catch(() => stat(dir).then((s) => s.mtimeMs));
       let review = null;
       try { review = JSON.parse(await readFile(path.join(dir, 'review.json'), 'utf8')); } catch { /* older scaffold */ }
-      const refinements = review?.refinements ?? [];
+      const refinements = Array.isArray(review?.refinements) ? review.refinements : [];
       const last = refinements.length ? refinements[refinements.length - 1] : null;
       // Refinement needs the persisted contract; apps built before plan.json cannot.
       const refinable = await stat(path.join(dir, 'plan.json')).then(() => true).catch(() => false);
@@ -87,13 +89,17 @@ app.get('/api/generations', async (_req, res) => {
         id: d.name,
         at: Math.round(stamp),
         verdict: last?.verdict ?? review?.verdict ?? null,
-        catches: review?.catches?.length ?? null,
+        catches: Array.isArray(review?.catches) ? review.catches.length : null,
         regenerations: review?.regenerations ?? null,
         refinements: refinements.length,
         refinable,
         last_change: last?.change_summary ?? null
       };
     }));
+    // A folder can disappear or become unreadable after readdir. Keep every
+    // usable neighbor and omit failed entries without exposing filesystem paths.
+    const apps = results.filter((result) => result.status === 'fulfilled')
+      .map((result) => result.value);
     apps.sort((a, b) => b.at - a.at);
     const live = new Set(runningApps().map((a) => a.id));
     res.json({ apps: apps.map((a) => ({ ...a, running: live.has(a.id) })) });
@@ -123,15 +129,17 @@ app.get('/api/stats', async (_req, res) => {
   if (Date.now() - statsFailedAt < 10000) return res.status(503).json({ error: 'SigNoz unreachable (retrying shortly)' });
   try {
     const { ch } = await import('./agents/doctor.js');
-    const [tok, gen, models] = await Promise.all([
-      ch("SELECT sum(attributes_number['gen_ai.usage.input_tokens'] + attributes_number['gen_ai.usage.output_tokens']) AS tokens, count() AS llm_calls FROM signoz_traces.distributed_signoz_index_v3 WHERE serviceName='devswarm' AND name LIKE 'llm.%'"),
-      ch("SELECT count() AS generations, sum(attributes_number['devswarm.generation.critic_catches']) AS catches, sum(attributes_number['devswarm.generation.regenerations']) AS regens FROM signoz_traces.distributed_signoz_index_v3 WHERE serviceName='devswarm' AND name='generation'"),
-      ch("SELECT uniqExact(attributes_string['gen_ai.request.model']) AS models FROM signoz_traces.distributed_signoz_index_v3 WHERE serviceName='devswarm' AND name LIKE 'llm.%'")
+    const [llm, gen] = await Promise.all([
+      ch(`SELECT sum(attributes_number['gen_ai.usage.input_tokens'] + attributes_number['gen_ai.usage.output_tokens']) AS tokens,
+                 count() AS llm_calls, uniqExact(attributes_string['gen_ai.request.model']) AS models
+          FROM signoz_traces.distributed_signoz_index_v3
+          WHERE serviceName='devswarm' AND name LIKE 'llm.%'`),
+      ch("SELECT count() AS generations, sum(attributes_number['devswarm.generation.critic_catches']) AS catches, sum(attributes_number['devswarm.generation.regenerations']) AS regens FROM signoz_traces.distributed_signoz_index_v3 WHERE serviceName='devswarm' AND name='generation'")
     ]);
     statsCache = { at: Date.now(), data: {
-      tokens: Number(tok[0]?.tokens ?? 0), llm_calls: Number(tok[0]?.llm_calls ?? 0),
+      tokens: Number(llm[0]?.tokens ?? 0), llm_calls: Number(llm[0]?.llm_calls ?? 0),
       generations: Number(gen[0]?.generations ?? 0), catches: Number(gen[0]?.catches ?? 0),
-      regens: Number(gen[0]?.regens ?? 0), models: Number(models[0]?.models ?? 0),
+      regens: Number(gen[0]?.regens ?? 0), models: Number(llm[0]?.models ?? 0),
       signoz_url: process.env.SIGNOZ_URL || 'http://localhost:8080'
     }};
     res.json(statsCache.data);
@@ -216,7 +224,19 @@ app.use((err, _req, res, next) => {
 
 const port = process.env.PORT || 4100;
 const host = process.env.HOST || '127.0.0.1';
-app.listen(port, host, () => console.log(`DevSwarm on http://${host}:${port}`));
+const address = `${host.includes(':') ? `[${host}]` : host}:${port}`;
+const server = app.listen(port, host);
+server.once('listening', () => console.log(`DevSwarm on http://${address}`));
+server.once('error', (error) => {
+  if (error.code === 'EADDRINUSE') {
+    console.error(`Cannot listen on ${address} (EADDRINUSE). Stop the process using it or choose a different PORT.`);
+  } else if (error.code === 'EACCES') {
+    console.error(`Cannot listen on ${address} (EACCES). Choose a PORT your account can bind to.`);
+  } else {
+    console.error(`Cannot listen on ${address}: ${error.message}`);
+  }
+  process.exitCode = 1;
+});
 
 for (const sig of ['SIGINT', 'SIGTERM']) {
   process.on(sig, () => { stopAll(); process.exit(0); });
