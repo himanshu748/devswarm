@@ -137,12 +137,19 @@ export function extractJson(text) {
 }
 
 export function extractCode(text, lang) {
-  // Models sometimes emit a short explanatory snippet before the full file;
-  // the longest fence is the artifact.
-  const re = new RegExp('```(?:' + lang + ')?\\s*\\n([\\s\\S]*?)```', 'g');
+  // Match complete triple-backtick blocks regardless of language. This keeps
+  // the closing fence of an unrelated block from becoming a new opener.
+  const fences = /^[ \t]*```([^\r\n]*)\r?\n([\s\S]*?)^[ \t]*```[ \t]*\r?$/gm;
+  const requested = lang.toLowerCase();
+  const accepted = requested === 'js' || requested === 'javascript' ? ['js', 'javascript'] : [requested];
   let best = null;
-  for (const match of text.matchAll(re)) {
-    if (!best || match[1].length > best.length) best = match[1];
+  for (const match of text.matchAll(fences)) {
+    const label = match[1].trim().toLowerCase();
+    if (label && !accepted.includes(label)) continue;
+    const code = match[2];
+    if (best === null || code.length > best.length) best = code;
   }
+  // Preserve raw output, including malformed fences, when no complete matching
+  // or unlabelled block is present. This is not a general Markdown parser.
   return best ?? text;
 }
