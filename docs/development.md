@@ -30,6 +30,47 @@ refinement, previews and Doctor are unavailable. The success and failure buttons
 reset the view before each replay. `Exit demo` reloads the normal live interface.
 Do not treat synthetic values as a benchmark or real model trace.
 
+## Windows PowerShell
+
+With Git for Windows and Node.js 22 or newer installed, run:
+
+```powershell
+git clone https://github.com/himanshu748/devswarm.git
+Set-Location devswarm
+npm.cmd ci
+npm.cmd run verify
+npm.cmd start
+```
+
+`npm.cmd` runs npm directly if your PowerShell execution policy prevents
+`npm.ps1` from running. Leave the server running and check it in a second
+PowerShell window:
+
+```powershell
+Invoke-RestMethod -Uri 'http://127.0.0.1:4100/api/health'
+Invoke-RestMethod -Uri 'http://127.0.0.1:4100/api/models'
+```
+
+The health response has `status` set to `ok`. Both requests are read-only and
+work without model or SigNoz credentials. Press Ctrl+C in the server window
+when you are done.
+
+The default local checks do not need a `.env` file. To create one for optional
+configuration without overwriting an existing file, run from the repo root:
+
+```powershell
+if (-not (Test-Path -LiteralPath .env)) {
+  Copy-Item -LiteralPath .env.example -Destination .env
+}
+```
+
+Edit `.env` locally if needed. To override a setting for the current session,
+set a PowerShell environment variable before calling `npm.cmd start` again.
+For example, `$env:PORT = '4101'` changes the port. Use the same port in the
+requests above. The install, verification, read-only requests and local port
+override were checked on Windows. Live model calls and SigNoz were outside
+that check.
+
 ## Configuration
 
 Copy `.env.example` to `.env` for local configuration. Existing process

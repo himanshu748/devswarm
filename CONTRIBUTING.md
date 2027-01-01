@@ -31,6 +31,8 @@ git switch -c fix/describe-your-change
 npm run verify
 ```
 
+For Windows command equivalents, see [Windows PowerShell](docs/development.md#windows-powershell).
+
 `npm run verify` checks JavaScript syntax, parses repository JSON, and runs the
 Node test suite. Tests use synthetic responses and a temporary working directory.
 They do not call Hugging Face, run generated code, or require SigNoz or secrets.
