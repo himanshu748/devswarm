@@ -6,20 +6,22 @@ import { OTLPLogExporter } from '@opentelemetry/exporter-logs-otlp-http';
 import { SeverityNumber } from '@opentelemetry/api-logs';
 import { Resource } from '@opentelemetry/resources';
 import { metrics } from '@opentelemetry/api';
+import packageMetadata from '../package.json' with { type: 'json' };
 import { emit } from './bus.js';
 
+const { version } = packageMetadata;
 const endpoint = process.env.SIGNOZ_OTLP_ENDPOINT;
 const url = (p) => `${endpoint.replace(/\/$/, '')}${p}`;
 
 // Traces come from otel-swarm, the library this project extracted; DevSwarm is
 // its first consumer. Metrics and logs stay local: the library scopes itself
 // to the trace + event-bus contract.
-export const swarm = createSwarm({ service: 'devswarm', version: '0.1.0', otlpEndpoint: endpoint });
+export const swarm = createSwarm({ service: 'devswarm', version, otlpEndpoint: endpoint });
 export const tracer = swarm.tracer;
 
 const resource = new Resource({
   'service.name': 'devswarm',
-  'service.version': '0.1.0'
+  'service.version': version
 });
 
 // Metrics: the swarm's vitals as first-class time series, not just span math.

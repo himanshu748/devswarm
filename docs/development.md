@@ -22,6 +22,14 @@ Open http://127.0.0.1:4100 or http://127.0.0.1:4100/app. Without a token, avoid
 Dispatch, Refine and Doctor actions. Those require actual model access.
 Missing SigNoz statistics are expected in this mode and do not mean the UI failed.
 
+To exercise the trace river and agent states without a token, open
+http://127.0.0.1:4100/app?demo=1 and choose a replay scenario. The fixture lives
+in `ui/demo-events.js`, runs in the browser and uses the normal event renderer.
+The demo tab does not connect to the event stream or query APIs, and generation,
+refinement, previews and Doctor are unavailable. The success and failure buttons
+reset the view before each replay. `Exit demo` reloads the normal live interface.
+Do not treat synthetic values as a benchmark or real model trace.
+
 ## Configuration
 
 Copy `.env.example` to `.env` for local configuration. Existing process

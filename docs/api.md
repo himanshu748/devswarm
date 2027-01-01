@@ -7,6 +7,7 @@ per-user event isolation. Do not expose this server publicly.
 ## Read-only checks, no token required
 
 ```sh
+curl http://127.0.0.1:4100/api/health
 curl http://127.0.0.1:4100/api/models
 curl http://127.0.0.1:4100/api/config
 curl http://127.0.0.1:4100/api/generations
@@ -15,6 +16,7 @@ curl http://127.0.0.1:4100/api/apps
 
 | Method | Route | Behavior |
 | --- | --- | --- |
+| GET | `/api/health` | 200 with `{"status":"ok"}` once the HTTP server can respond |
 | GET | `/api/models` | `{roles, promoted}` with role config and current in-memory routing overrides |
 | GET | `/api/config` | `{signozUrl, exporting}`; does not return API tokens |
 | GET | `/api/generations` | `{apps: [...]}` newest first; a fresh clone returns `{apps: []}` |
@@ -22,6 +24,14 @@ curl http://127.0.0.1:4100/api/apps
 | GET | `/api/apps` | `{running: [...]}` with child IDs, ports and idle seconds |
 | GET | `/api/events` | Process-wide SSE JSON events and periodic heartbeat comments |
 | GET | `/api/stats` | Trace-derived statistics; needs ClickHouse access, returns 503 if unavailable |
+
+Generation history omits individual artifact folders whose metadata and folder
+timestamps cannot be read. A missing or malformed review does not hide an
+otherwise readable folder; review fields are unknown until a valid review is
+available. Other entries remain sorted newest first.
+
+Use `/api/health` as a liveness probe for local scripts.
+It does not check provider readiness, start previews, or query SigNoz.
 
 Subscribe to the live feed, then press Ctrl+C to disconnect:
 
