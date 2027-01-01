@@ -173,3 +173,38 @@ test('a fallback re-review keeps the prior findings and can pass with minor issu
   assert.deepEqual(calls[1], calls[0]);
   assert.equal(promoted.critic.model, ROLES.critic.fallback);
 });
+
+test('a passed review with high severity issues falls back to a valid review', async (t) => {
+  const invalid = {
+    verdict: 'pass',
+    issues: [{ target: 'frontend', severity: 'high', description: 'The book filter never responds.' }]
+  };
+  const failed = { verdict: 'fail', issues: invalid.issues };
+  const calls = stubReplies(t, JSON.stringify(invalid), JSON.stringify(failed));
+  assert.deepEqual(await review(build, html, js), failed);
+  assert.equal(calls.length, 2);
+  assert.deepEqual(calls[1], calls[0]);
+  assert.equal(promoted.critic.model, ROLES.critic.fallback);
+});
+
+test('a passed review rejects high severity issues even when mixed with minor findings', async (t) => {
+  const invalid = {
+    verdict: 'pass',
+    issues: [{ target: 'frontend', severity: 'high', description: 'The book filter never responds.' }]
+  };
+  const mixed = {
+    verdict: 'pass',
+    issues: [{ ...issue, severity: 'low' }, invalid.issues[0]]
+  };
+  const calls = stubReplies(t, JSON.stringify(invalid), JSON.stringify(mixed));
+  await assert.rejects(review(build, html, js), /no high severity issues for pass/);
+  assert.equal(calls.length, 2);
+  assert.equal(promoted.critic, undefined);
+});
+
+test('a passed review accepts medium severity issues without high findings', async (t) => {
+  const medium = { verdict: 'pass', issues: [{ ...issue, severity: 'medium' }] };
+  const calls = stubReplies(t, JSON.stringify(medium));
+  assert.deepEqual(await review(build, html, js), medium);
+  assert.equal(calls.length, 1);
+});
