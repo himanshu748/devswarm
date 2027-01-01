@@ -6,6 +6,18 @@ const ignored = new Set(['.git', 'node_modules', 'generated', 'vendor', 'coverag
 let checked = 0;
 let failed = false;
 
+function checkDashboard(dashboard) {
+  const ids = new Set();
+  for (const { id } of dashboard.widgets ?? []) {
+    if (id == null) continue;
+    if (ids.has(id)) throw new Error(`Duplicate widget ID "${id}"`);
+    ids.add(id);
+  }
+  for (const { i } of dashboard.layout ?? []) {
+    if (!ids.has(i)) throw new Error(`Layout references missing widget "${i}"`);
+  }
+}
+
 async function check(dir) {
   const entries = await readdir(dir, { withFileTypes: true });
   for (const entry of entries) {
@@ -21,8 +33,13 @@ async function check(dir) {
       }
     } else if (entry.isFile() && file.endsWith('.json')) {
       checked++;
-      try { JSON.parse(await readFile(file, 'utf8')); }
-      catch (err) { failed = true; console.error(`${file}: ${err.message}`); }
+      try {
+        const data = JSON.parse(await readFile(file, 'utf8'));
+        if (dir === path.join('observability', 'dashboards')) checkDashboard(data);
+      } catch (err) {
+        failed = true;
+        console.error(`${file}: ${err.message}`);
+      }
     }
   }
 }
