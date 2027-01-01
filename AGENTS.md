@@ -41,7 +41,7 @@ Smoke test: `curl -X POST localhost:4100/api/generate -H 'Content-Type: applicat
 
 - Thinking models eat small token budgets in reasoning and return empty content with `finish: length`. max_tokens is 32768 for a reason.
 - Provider response shapes differ: `content` can be a string, an array of parts, or null with the output in `reasoning_content`. llm.js handles all three; do not bypass it.
-- The server does not hot-reload. Restart after edits before re-testing.
+- Use `npm run dev` to restart the server automatically after edits to loaded source files. Restarts interrupt previews and in-flight generations.
 - Generated apps resolve dependencies from the parent node_modules. Live previews spawn their generated backend; if it cannot start, the static frontend can fall back to localStorage. Child processes are not sandboxed.
 
 ## Contributor workflow

@@ -9,8 +9,7 @@
 | Observability | Above plus SigNoz | Dashboards, trace-derived statistics, Doctor diagnosis and optional dashboard provisioning |
 
 Start commands from the repository root. Paths such as `ui/`, `.env` and
-`generated/` are resolved from the working directory. The server does not
-hot-reload; restart it after changes.
+`generated/` are resolved from the working directory.
 
 ```sh
 npm ci
@@ -29,6 +28,17 @@ The demo tab does not connect to the event stream or query APIs, and generation,
 refinement, previews and Doctor are unavailable. The success and failure buttons
 reset the view before each replay. `Exit demo` reloads the normal live interface.
 Do not treat synthetic values as a benchmark or real model trace.
+
+## Restart automatically during development
+
+Run `npm run dev` from the repository root to restart the server when Node
+detects a change to a loaded source module. Writing generated apps to
+`generated/` does not trigger a restart because the server does not import
+those files. The dev command loads `.env` the same way as `npm start`, and
+settings in your shell still take precedence.
+
+A restart interrupts running previews and in-flight generations. Use
+`npm start` when you want to keep the server running during edits.
 
 ## Configuration
 
