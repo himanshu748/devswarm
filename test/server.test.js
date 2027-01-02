@@ -241,3 +241,89 @@ test('generation history survives a disappearing artifact folder', { timeout: 15
   }
   assert.ok(apps.every((app, index) => !index || apps[index - 1].at >= app.at));
 });
+
+test('generation history current review follows the displayed attempt', { timeout: 15000 }, async (t) => {
+  const work = await mkdtemp(path.join(tmpdir(), 'devswarm-current-review-'));
+  t.after(() => rm(work, { recursive: true, force: true }));
+  const issue = { target: 'frontend', severity: 'minor', description: 'Synthetic catch' };
+  const build = { verdict: 'fail', catches: [issue, issue], regenerations: 2 };
+  const records = {
+    'initial': build,
+    'refined-pass': { ...build, refinements: [
+      { verdict: 'fail', catches: [issue] },
+      { verdict: 'pass', catches: [], change_summary: 'Synthetic change' }
+    ] },
+    'refined-fail': { verdict: 'pass', catches: [], regenerations: 0, refinements: [
+      { verdict: 'fail', catches: [issue, issue, issue] }
+    ] },
+    'missing-latest': { ...build, refinements: [{ catches: 'unknown' }] },
+    'missing-catches': { ...build, refinements: [{ verdict: 'pass' }] },
+    'invalid-regens': { ...build, regenerations: '<synthetic>' },
+    'negative-regens': { ...build, regenerations: -1 },
+    'fractional-regens': { ...build, regenerations: 1.5 },
+    'unsafe-regens': { ...build, regenerations: Number.MAX_SAFE_INTEGER + 1 },
+    'legacy': null
+  };
+  for (const [id, review] of Object.entries(records)) {
+    const dir = path.join(work, 'generated', id);
+    await mkdir(dir, { recursive: true });
+    if (review) await writeFile(path.join(dir, 'review.json'), JSON.stringify(review));
+  }
+  const port = await unusedPort();
+  const child = spawn(process.execPath, [path.join(root, 'src/server.js')], {
+    cwd: work,
+    env: { PATH: process.env.PATH, PORT: String(port), NODE_ENV: 'test' },
+    stdio: ['ignore', 'pipe', 'pipe']
+  });
+  let logs = '';
+  child.stdout.on('data', chunk => { logs += chunk; });
+  child.stderr.on('data', chunk => { logs += chunk; });
+  const closed = once(child, 'close');
+  t.after(async () => {
+    if (child.exitCode === null && child.signalCode === null) child.kill();
+    await closed.catch(() => {});
+  });
+  const base = `http://127.0.0.1:${port}`;
+  let ready = false;
+  for (let attempt = 0; attempt < 80; attempt++) {
+    try {
+      const response = await fetch(`${base}/api/health`, { signal: AbortSignal.timeout(200) });
+      if (response.ok) { ready = true; break; }
+    } catch { /* wait for startup */ }
+    await new Promise(resolve => setTimeout(resolve, 50));
+  }
+  assert.ok(ready, logs);
+  const response = await fetch(`${base}/api/generations`);
+  assert.equal(response.status, 200);
+  const { apps } = await response.json();
+  const byId = Object.fromEntries(apps.map(app => [app.id, app]));
+  const expected = {
+    'initial': { source: 'generation', verdict: 'fail', catches: 2 },
+    'refined-pass': { source: 'refinement', verdict: 'pass', catches: 0 },
+    'refined-fail': { source: 'refinement', verdict: 'fail', catches: 3 },
+    'missing-latest': { source: 'refinement', verdict: null, catches: null },
+    'missing-catches': { source: 'refinement', verdict: 'pass', catches: null },
+    'invalid-regens': { source: 'generation', verdict: 'fail', catches: 2 },
+    'negative-regens': { source: 'generation', verdict: 'fail', catches: 2 },
+    'fractional-regens': { source: 'generation', verdict: 'fail', catches: 2 },
+    'unsafe-regens': { source: 'generation', verdict: 'fail', catches: 2 },
+    'legacy': { source: null, verdict: null, catches: null }
+  };
+  for (const [id, current] of Object.entries(expected)) {
+    assert.deepEqual(byId[id].current_review, current, id);
+  }
+  // The original generation fields remain compatible, not a fabricated lifetime total.
+  assert.equal(byId['refined-pass'].catches, 2);
+  assert.equal(byId['refined-pass'].regenerations, 2);
+  assert.equal(byId['refined-pass'].verdict, 'pass');
+  assert.equal(byId['refined-pass'].build_regenerations, 2);
+  assert.equal(byId['refined-pass'].refinements, 2);
+  assert.equal(byId['refined-pass'].last_change, 'Synthetic change');
+  assert.equal(byId['refined-fail'].catches, 0);
+  assert.equal(byId['refined-fail'].build_regenerations, 0);
+  assert.equal(byId['missing-latest'].verdict, 'fail'); // legacy fallback only
+  for (const id of ['invalid-regens', 'negative-regens', 'fractional-regens', 'unsafe-regens']) {
+    assert.equal(byId[id].build_regenerations, null, id);
+  }
+  assert.equal(byId['legacy'].build_regenerations, null);
+});

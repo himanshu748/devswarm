@@ -30,6 +30,21 @@ timestamps cannot be read. A missing or malformed review does not hide an
 otherwise readable folder; review fields are unknown until a valid review is
 available. Other entries remain sorted newest first.
 
+Each entry includes `current_review: {source, verdict, catches}`. The source is
+`generation` for the original build, `refinement` for the last recorded
+refinement, or `null` if there is no review. The verdict and catch count come
+from that same record, or are `null` when unavailable. Original build catches
+are the aggregate across its review attempts; refinement catches belong to
+that refinement alone. A missing latest verdict or catch count does not borrow
+data from the original build. Zero recorded catches is distinct from unknown.
+
+`build_regenerations` is the recorded original build regeneration count when
+it is a non-negative safe integer, otherwise `null`. Refinements do not record
+a regeneration count. This is not a lifetime total or a count of refinement
+retries. The legacy top-level `catches` and `regenerations` still describe the
+original build, and the legacy `verdict` retains its original fallback behavior.
+Use `current_review` for a consistent verdict and count display.
+
 Use `/api/health` as a liveness probe for local scripts.
 It does not check provider readiness, start previews, or query SigNoz.
 

@@ -95,3 +95,37 @@ test('an older failed request cannot replace a newer result', async () => {
   assert.match(view.cards.children[0].innerHTML, /newest-app/);
   assert.equal(view.retry.hidden, true);
 });
+
+test('generation cards label the same review and keep original build retries separate', async () => {
+  const view = openHangar(async () => response([
+    { id: 'initial', verdict: 'fail', catches: 2, regenerations: 2,
+      current_review: { source: 'generation', verdict: 'fail', catches: 2 }, build_regenerations: 2 },
+    { id: 'refined-pass', verdict: 'pass', catches: 99, regenerations: 2, refinements: 1,
+      current_review: { source: 'refinement', verdict: 'pass', catches: 0 }, build_regenerations: 2 },
+    { id: 'refined-fail', verdict: 'fail', catches: 0, regenerations: 0, refinements: 1,
+      current_review: { source: 'refinement', verdict: 'fail', catches: 1 }, build_regenerations: 0 },
+    { id: 'unknown', verdict: 'pass', catches: 99, regenerations: '<synthetic>', refinements: 1,
+      current_review: { source: 'refinement', verdict: null, catches: null }, build_regenerations: null },
+    { id: 'missing-catches', verdict: 'pass', catches: 99,
+      current_review: { source: 'refinement', verdict: 'pass', catches: null }, build_regenerations: 1 },
+    { id: 'malformed', verdict: 'pass',
+      current_review: { source: 'generation', verdict: '<bad>', catches: '<bad>' }, build_regenerations: '<bad>' }
+  ]));
+  await view.initial;
+  const [initial, passing, failing, unknown, missingCatches, malformed] = view.cards.children.map(card => card.innerHTML);
+  assert.match(initial, /2 build catches/);
+  assert.match(initial, /2 build regens/);
+  assert.match(passing, /class="verdict pass">pass/);
+  assert.match(passing, /0 latest refinement catches/);
+  assert.match(passing, /2 build regens/);
+  assert.doesNotMatch(passing, /99 (?:build|latest refinement|catches)/);
+  assert.match(failing, /class="verdict fail">fail/);
+  assert.match(failing, /1 latest refinement catch/);
+  assert.match(failing, /0 build regens/);
+  assert.match(unknown, /class="verdict none">review unknown/);
+  assert.doesNotMatch(unknown, /99 (?:build|latest refinement|catches)|<synthetic>|null regen/);
+  assert.match(missingCatches, /latest refinement catches unknown/);
+  assert.match(missingCatches, /1 build regen/);
+  assert.doesNotMatch(missingCatches, /99 (?:build|latest refinement|catches)/);
+  assert.doesNotMatch(malformed, /<bad>/);
+});

@@ -7,8 +7,10 @@ import { chromium } from 'playwright-core';
 const executablePath = process.env.CHROMIUM_PATH;
 const origin = 'http://127.0.0.1:4100';
 const apps = [
-  { id:'sample-books', at:1700000000000, verdict:'pass', refinements:2, last_change:'Added a reading list', refinable:true },
-  { id:'sample-legacy', at:1600000000000, refinements:0, refinable:false }
+  { id:'sample-books', at:1700000000000, verdict:'pass', refinements:2, last_change:'Added a reading list', refinable:true,
+    current_review:{ source:'refinement', verdict:'pass', catches:0 }, build_regenerations:1 },
+  { id:'sample-legacy', at:1600000000000, refinements:0, refinable:false,
+    current_review:{ source:null, verdict:null, catches:null }, build_regenerations:null }
 ];
 
 for (const width of [1440, 390]) {
@@ -52,6 +54,7 @@ for (const width of [1440, 390]) {
     await visible('#saved-detail');
     assert.equal(await active(), 'saved-close');
     assert.equal(await page.innerText('#saved-change'), apps[0].last_change);
+    assert.equal(await page.innerText('#saved-review'), 'pass');
     assert.equal(await page.getAttribute('#saved-preview', 'href'), '/preview/sample-books/');
     assert.equal(await page.isVisible('#saved-newer'), false);
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
