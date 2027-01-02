@@ -83,6 +83,18 @@ app.get('/api/generations', async (_req, res) => {
       try { review = JSON.parse(await readFile(path.join(dir, 'review.json'), 'utf8')); } catch { /* older scaffold */ }
       const refinements = Array.isArray(review?.refinements) ? review.refinements : [];
       const last = refinements.length ? refinements[refinements.length - 1] : null;
+      // Counts from the original build include its retry reviews. A refinement
+      // records its own verdict and catches, not a replacement build total.
+      const source = refinements.length ? 'refinement' :
+        review && typeof review === 'object' && !Array.isArray(review) ? 'generation' : null;
+      const current = refinements.length ? last : review;
+      const currentReview = {
+        source,
+        verdict: current?.verdict === 'pass' || current?.verdict === 'fail' ? current.verdict : null,
+        catches: Array.isArray(current?.catches) ? current.catches.length : null
+      };
+      const buildRegenerations = Number.isSafeInteger(review?.regenerations) && review.regenerations >= 0
+        ? review.regenerations : null;
       // Refinement needs the persisted contract; apps built before plan.json cannot.
       const refinable = await stat(path.join(dir, 'plan.json')).then(() => true).catch(() => false);
       return {
@@ -91,6 +103,8 @@ app.get('/api/generations', async (_req, res) => {
         verdict: last?.verdict ?? review?.verdict ?? null,
         catches: Array.isArray(review?.catches) ? review.catches.length : null,
         regenerations: review?.regenerations ?? null,
+        current_review: currentReview,
+        build_regenerations: buildRegenerations,
         refinements: refinements.length,
         refinable,
         last_change: last?.change_summary ?? null
